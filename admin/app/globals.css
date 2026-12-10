@@ -1,0 +1,779 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply m-0 bg-[#f4f7fb] font-sans leading-normal text-[#172033];
+  }
+
+  h1,
+  h2,
+  h3,
+  .lg,
+  .admin-stat-grid article strong,
+  .admin-revenue-list strong,
+  .admin-amount-list strong {
+    @apply font-serif;
+  }
+
+  input,
+  select,
+  textarea {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+  }
+
+  button {
+    @apply cursor-pointer font-sans;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg border-0 bg-blue-800 px-5 py-3 font-semibold text-white shadow-md transition active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .l {
+    @apply mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500;
+  }
+
+  .lg {
+    @apply inline-flex items-center gap-2 whitespace-nowrap text-xl font-bold leading-tight text-white no-underline;
+  }
+
+  .brand-name {
+    @apply text-white;
+  }
+
+  .brand-name span {
+    @apply text-amber-600;
+  }
+
+  .admin-logo {
+    @apply !text-slate-800;
+  }
+
+  .admin-logo .brand-name {
+    @apply text-slate-800;
+  }
+
+  .admin-logo .brand-name span {
+    @apply text-amber-600;
+  }
+
+  .admin-shell {
+    @apply min-h-screen bg-[#f4f7fb] text-[#172033];
+  }
+
+  .admin-login {
+    @apply grid min-h-screen place-items-center bg-slate-100;
+  }
+
+  .admin-login-card {
+    @apply w-[min(420px,calc(100%-32px))] rounded-2xl border border-slate-200 bg-white p-8 shadow-xl;
+  }
+
+  .admin-login-card h1 {
+    @apply mb-1 mt-6 text-3xl;
+  }
+
+  .admin-login-card p {
+    @apply mb-5 mt-0 text-slate-500;
+  }
+
+  .admin-login-button {
+    @apply mt-3 w-full shadow-none;
+  }
+
+  .admin-error {
+    @apply my-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-700;
+  }
+
+  .admin-sidebar {
+    @apply fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col bg-[#101827] px-3.5 py-[22px] text-slate-200;
+  }
+
+  .admin-brand {
+    @apply flex h-12 items-center justify-between px-2.5;
+  }
+
+  .admin-brand .lg {
+    @apply gap-1.5 text-white;
+  }
+
+  .admin-brand .lg img {
+    @apply h-8 w-8 rounded-lg object-contain;
+  }
+
+  .admin-sidebar-close {
+    @apply hidden border-0 bg-transparent text-2xl text-white;
+  }
+
+  .admin-nav {
+    @apply mt-6 flex flex-col gap-1.5;
+  }
+
+  .admin-nav button {
+    @apply flex h-[46px] w-full items-center gap-3 rounded-lg border-0 bg-transparent px-3 text-left text-slate-300;
+  }
+
+  .admin-nav button span {
+    @apply grid h-6 w-6 place-items-center rounded-md border border-slate-700 text-xs;
+  }
+
+  .admin-nav button b {
+    @apply ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-slate-700 px-1.5 text-xs text-white;
+  }
+
+  .admin-nav button.active {
+    @apply bg-slate-700 text-white;
+  }
+
+  .admin-nav button.active span {
+    @apply border-amber-500 text-amber-400;
+  }
+
+  .admin-logout {
+    @apply mt-auto h-11 rounded-lg border border-slate-700 bg-transparent text-slate-300;
+  }
+
+  .admin-content {
+    @apply ml-[248px] min-h-screen px-8 pb-10;
+  }
+
+  .admin-header {
+    @apply sticky top-0 z-20 -mx-8 flex h-[86px] items-center justify-between border-0 border-b border-solid border-slate-200 bg-white px-8 text-[#172033];
+  }
+
+  .admin-header span {
+    @apply text-xs font-bold uppercase tracking-widest text-slate-400;
+  }
+
+  .admin-header h1 {
+    @apply mb-0 mt-0.5 text-2xl;
+  }
+
+  .admin-profile {
+    @apply h-[38px] w-[38px] rounded-full border-0 bg-emerald-900 font-extrabold text-white shadow-[0_0_0_4px_#edf7f5];
+  }
+
+  .admin-mobile-bar,
+  .admin-overlay {
+    @apply hidden;
+  }
+
+  .admin-stat-grid {
+    @apply mt-7 grid grid-cols-4 gap-3.5;
+  }
+
+  .admin-stat-grid article {
+    @apply min-h-[145px] rounded-xl border border-slate-200 bg-white p-5;
+  }
+
+  .admin-stat-grid article span {
+    @apply block text-xs font-bold text-slate-500;
+  }
+
+  .admin-stat-grid article strong {
+    @apply my-2 block text-[2.1rem] text-[#172033];
+  }
+
+  .admin-stat-grid article small {
+    @apply text-slate-400;
+  }
+
+  .admin-overview-grid {
+    @apply mt-3.5 grid grid-cols-[1.35fr_1fr] gap-3.5;
+  }
+
+  .admin-panel {
+    @apply rounded-xl border border-slate-200 bg-white p-5;
+  }
+
+  .admin-panel h2 {
+    @apply m-0 text-base;
+  }
+
+  .admin-panel-title {
+    @apply border-b border-solid border-slate-100 pb-3;
+  }
+
+  .admin-status-list,
+  .admin-revenue-list {
+    @apply pt-2;
+  }
+
+  .admin-status-list > div,
+  .admin-revenue-list > div {
+    @apply flex items-center justify-between border-b border-solid border-slate-100 px-0.5 py-2;
+  }
+
+  .admin-status-list > div:last-child,
+  .admin-revenue-list > div:last-child {
+    @apply border-0;
+  }
+
+  .admin-status-list span {
+    @apply flex items-center gap-2 text-slate-500;
+  }
+
+  .status-dot {
+    @apply h-2 w-2 rounded-full bg-slate-400;
+  }
+
+  .status-dot.new {
+    @apply bg-blue-500;
+  }
+
+  .status-dot.contacted {
+    @apply bg-violet-500;
+  }
+
+  .status-dot.awaiting_payment {
+    @apply bg-amber-500;
+  }
+
+  .status-dot.paid {
+    @apply bg-emerald-500;
+  }
+
+  .status-dot.cancelled {
+    @apply bg-red-500;
+  }
+
+  .admin-revenue-list span {
+    @apply text-slate-500;
+  }
+
+  .admin-empty {
+    @apply py-7 text-center text-slate-400;
+  }
+
+  .admin-table-panel {
+    @apply mt-7 p-0;
+  }
+
+  .admin-tools {
+    @apply flex gap-2.5 border-b border-solid border-slate-100 p-4;
+  }
+
+  .admin-tools input {
+    @apply max-w-[360px];
+  }
+
+  .admin-tools select {
+    @apply max-w-[180px];
+  }
+
+  .admin-table-wrap {
+    @apply overflow-x-auto;
+  }
+
+  .admin-table {
+    @apply w-full border-collapse;
+  }
+
+  .admin-table th {
+    @apply h-11 bg-slate-50 px-4 text-left text-xs font-bold uppercase tracking-wide text-slate-500;
+  }
+
+  .admin-table td {
+    @apply border-t border-solid border-slate-100 px-4 py-3 text-sm;
+  }
+
+  .admin-table tbody tr {
+    @apply cursor-pointer hover:bg-slate-50;
+  }
+
+  .admin-table td strong,
+  .admin-table td small {
+    @apply block;
+  }
+
+  .admin-table td small {
+    @apply mt-0.5 text-slate-400;
+  }
+
+  .admin-badge {
+    @apply inline-block rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-500;
+  }
+
+  .admin-badge.new {
+    @apply bg-blue-100 text-blue-700;
+  }
+
+  .admin-badge.contacted {
+    @apply bg-violet-100 text-violet-700;
+  }
+
+  .admin-badge.awaiting_payment {
+    @apply bg-amber-100 text-amber-700;
+  }
+
+  .admin-badge.paid {
+    @apply bg-emerald-100 text-emerald-700;
+  }
+
+  .admin-badge.cancelled {
+    @apply bg-red-100 text-red-700;
+  }
+
+  .admin-badge.student,
+  .admin-badge.expert {
+    @apply bg-indigo-100 text-indigo-700;
+  }
+
+  .admin-badge.admin {
+    @apply bg-rose-100 text-rose-700;
+  }
+
+  .admin-pagination {
+    @apply flex items-center justify-between border-t border-solid border-slate-100 px-4 py-3 text-sm text-slate-500;
+  }
+
+  .admin-pagination div {
+    @apply flex gap-2;
+  }
+
+  .admin-pagination button,
+  .admin-detail-header button {
+    @apply rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .admin-modal-backdrop {
+    @apply fixed inset-0 z-[60] flex justify-end bg-slate-950/50;
+  }
+
+  .admin-detail {
+    @apply h-full w-[min(520px,100%)] overflow-y-auto bg-white p-6 shadow-2xl;
+  }
+
+  .admin-detail-header {
+    @apply flex items-start justify-between border-b border-solid border-slate-100 pb-4;
+  }
+
+  .admin-detail-header span {
+    @apply text-xs font-bold uppercase text-slate-400;
+  }
+
+  .admin-detail-header h2 {
+    @apply mb-0 mt-1 text-2xl;
+  }
+
+  .admin-detail-grid {
+    @apply my-5 grid grid-cols-2 gap-2.5;
+  }
+
+  .admin-detail-grid div {
+    @apply rounded-lg bg-slate-50 p-3;
+  }
+
+  .admin-detail-grid dt {
+    @apply text-xs uppercase text-slate-400;
+  }
+
+  .admin-detail-grid dd {
+    @apply mt-1 text-sm font-bold;
+  }
+
+  .admin-detail-details {
+    @apply rounded-lg border border-slate-100 p-3.5;
+  }
+
+  .admin-detail-details span,
+  .admin-status-update span {
+    @apply text-xs font-bold uppercase text-slate-400;
+  }
+
+  .admin-detail-details p {
+    @apply mb-0 mt-1.5 text-slate-600;
+  }
+
+  .admin-status-update {
+    @apply mt-4 block;
+  }
+
+  .admin-status-update select {
+    @apply mt-1.5;
+  }
+
+  .admin-inquiry-replies {
+    @apply mt-5 grid gap-2.5;
+  }
+
+  .admin-inquiry-replies h3 {
+    @apply m-0 text-base text-slate-700;
+  }
+
+  .admin-inquiry-replies > article {
+    @apply rounded-lg bg-emerald-50 p-3;
+  }
+
+  .admin-inquiry-replies > article strong {
+    @apply text-xs text-slate-600;
+  }
+
+  .admin-inquiry-replies > article time {
+    @apply ml-2.5 text-[0.68rem] text-slate-400;
+  }
+
+  .admin-inquiry-replies > article p {
+    @apply mb-0 mt-1 break-words whitespace-pre-wrap text-sm text-slate-700;
+  }
+
+  .admin-inquiry-replies > p {
+    @apply m-0 text-sm text-slate-500;
+  }
+
+  .admin-inquiry-replies form {
+    @apply grid gap-2;
+  }
+
+  .admin-inquiry-replies form label {
+    @apply text-xs font-bold text-slate-500;
+  }
+
+  .admin-inquiry-replies textarea {
+    @apply min-h-[90px] resize-y;
+  }
+
+  .admin-inquiry-replies form .btn {
+    @apply justify-self-start px-3.5 py-2 shadow-none;
+  }
+
+  .admin-range-bar {
+    @apply mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3;
+  }
+
+  .admin-range-presets {
+    @apply mr-auto flex gap-1 rounded-lg bg-slate-100 p-1;
+  }
+
+  .admin-range-presets button {
+    @apply rounded-md border-0 bg-transparent px-2.5 py-2 text-xs text-slate-600;
+  }
+
+  .admin-range-presets button.active {
+    @apply bg-white font-bold text-slate-800 shadow-sm;
+  }
+
+  .admin-range-bar > label {
+    @apply flex items-center gap-2 text-xs font-bold text-slate-500;
+  }
+
+  .admin-range-bar input {
+    @apply w-[145px] px-2 py-2 text-xs;
+  }
+
+  .admin-payment-stats {
+    @apply mt-3.5;
+  }
+
+  .admin-payment-stats article {
+    @apply min-h-[145px];
+  }
+
+  .admin-amount-list {
+    @apply my-2 flex flex-col gap-0.5;
+  }
+
+  .admin-amount-list strong {
+    @apply text-2xl leading-snug;
+  }
+
+  .admin-graph-panel,
+  .admin-activity-panel {
+    @apply mt-3.5;
+  }
+
+  .admin-graph-title {
+    @apply flex items-center justify-between gap-3;
+  }
+
+  .admin-graph-title p,
+  .admin-activity-panel .admin-panel-title p {
+    @apply mb-0 mt-1 text-xs text-slate-400;
+  }
+
+  .admin-graph-title select {
+    @apply w-auto min-w-[100px] px-2.5 py-2;
+  }
+
+  .admin-chart-scroll {
+    @apply w-full overflow-x-auto;
+  }
+
+  .admin-chart {
+    @apply mt-2 block h-auto min-w-[620px] w-full overflow-visible;
+  }
+
+  .admin-chart.activity {
+    @apply min-w-[540px];
+  }
+
+  .admin-chart-grid {
+    @apply stroke-slate-100 stroke-1;
+  }
+
+  .admin-chart-label {
+    @apply fill-slate-500 text-[11px] font-sans;
+  }
+
+  .admin-chart-line {
+    @apply fill-none stroke-[3] [stroke-linecap:round] [stroke-linejoin:round];
+  }
+
+  .admin-chart-line.received,
+  .admin-chart-legend i {
+    @apply stroke-emerald-700 bg-emerald-700;
+  }
+
+  .admin-chart-line.pending,
+  .admin-chart-legend i.pending {
+    @apply stroke-amber-500 bg-amber-500;
+  }
+
+  .admin-chart-line.customers,
+  .admin-activity-totals i.customers {
+    @apply stroke-indigo-600 bg-indigo-600;
+  }
+
+  .admin-chart-legend,
+  .admin-activity-totals {
+    @apply flex flex-wrap items-center gap-5 pt-2 text-xs text-slate-500;
+  }
+
+  .admin-chart-legend span,
+  .admin-activity-totals span {
+    @apply flex items-center gap-2;
+  }
+
+  .admin-chart-legend i,
+  .admin-activity-totals i {
+    @apply h-2 w-2 rounded-full;
+  }
+
+  .admin-activity-totals strong {
+    @apply text-slate-800;
+  }
+
+  .admin-customer-total {
+    @apply ml-auto text-sm text-slate-500;
+  }
+
+  .admin-account-stats {
+    @apply mt-0 grid-cols-3;
+  }
+
+  .admin-account-stats article {
+    @apply min-h-0 p-4;
+  }
+
+  .admin-account-stats article strong {
+    @apply mb-0 mt-2 text-2xl;
+  }
+
+  .admin-account-tools {
+    @apply items-center;
+  }
+
+  .admin-account-tools > span {
+    @apply ml-auto self-center text-sm text-slate-500;
+  }
+
+  .admin-pricing {
+    @apply mt-6 grid gap-3.5;
+  }
+
+  .admin-pricing-intro h2,
+  .admin-add-subject h2,
+  .admin-service-card h2 {
+    @apply m-0 text-base;
+  }
+
+  .admin-pricing-intro p,
+  .admin-add-subject p {
+    @apply mb-0 mt-1 text-sm text-slate-500;
+  }
+
+  .admin-add-subject-fields {
+    @apply mt-4 grid grid-cols-[1fr_1.4fr_auto] gap-2.5;
+  }
+
+  .admin-add-subject-fields .btn,
+  .admin-service-actions .btn {
+    @apply px-3.5 py-2 shadow-none;
+  }
+
+  .admin-success {
+    @apply rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-700;
+  }
+
+  .admin-pricing-list {
+    @apply grid gap-3.5;
+  }
+
+  .admin-subject-heading {
+    @apply flex items-start justify-between gap-3.5 border-b border-solid border-slate-100 pb-4;
+  }
+
+  .admin-subject-name {
+    @apply w-full max-w-[440px] border-0 bg-transparent px-0 py-1 text-xl font-extrabold;
+  }
+
+  .admin-subject-description {
+    @apply mt-1 max-w-[460px] px-2 py-1 text-xs;
+  }
+
+  .admin-save-pricing {
+    @apply flex-none px-3.5 py-2 shadow-none;
+  }
+
+  .admin-package-edit-grid {
+    @apply grid grid-cols-3 gap-3 pt-4;
+  }
+
+  .admin-package-edit,
+  .admin-service-package {
+    @apply flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3;
+  }
+
+  .admin-package-edit-title {
+    @apply flex min-h-[42px] items-start justify-between gap-2;
+  }
+
+  .admin-package-edit-title > strong {
+    @apply text-slate-800;
+  }
+
+  .admin-package-edit-title label,
+  .admin-service-actions > label {
+    @apply flex items-center gap-1.5 text-xs text-slate-500;
+  }
+
+  .admin-package-edit-title input,
+  .admin-service-actions > label input {
+    @apply h-4 w-4;
+  }
+
+  .admin-package-edit .l,
+  .admin-service-package .l {
+    @apply mb-0 mt-0.5;
+  }
+
+  .admin-package-edit textarea,
+  .admin-service-package textarea {
+    @apply resize-y text-xs;
+  }
+
+  .admin-service-fields {
+    @apply grid grid-cols-[1.2fr_0.8fr] gap-2.5;
+  }
+
+  .admin-service-fields textarea {
+    @apply col-span-full resize-y;
+  }
+
+  .admin-service-packages {
+    @apply mt-3.5 grid grid-cols-3 gap-2.5;
+  }
+
+  .admin-service-package {
+    @apply gap-1.5 p-3;
+  }
+
+  .admin-service-actions {
+    @apply mt-3.5 flex items-center justify-between gap-3;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-stat-grid {
+    @apply grid-cols-2;
+  }
+
+  .admin-overview-grid {
+    @apply grid-cols-1;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-sidebar {
+    @apply -translate-x-full transition-transform duration-200;
+  }
+
+  .admin-sidebar.open {
+    @apply translate-x-0;
+  }
+
+  .admin-sidebar-close {
+    @apply block;
+  }
+
+  .admin-overlay {
+    @apply fixed inset-0 z-[35] block border-0 bg-slate-950/50;
+  }
+
+  .admin-content {
+    @apply ml-0 px-4 pb-[30px];
+  }
+
+  .admin-mobile-bar {
+    @apply fixed left-3 top-6 z-[30] block h-10 w-10 rounded-lg border border-slate-200 bg-white text-lg text-slate-800;
+  }
+
+  .admin-header {
+    @apply -mx-4 h-[86px] px-4 pl-16;
+  }
+
+  .admin-header h1 {
+    @apply text-xl;
+  }
+
+  .admin-stat-grid {
+    @apply mt-4 gap-2.5;
+  }
+
+  .admin-stat-grid article {
+    @apply min-h-[125px] p-4;
+  }
+
+  .admin-stat-grid article strong {
+    @apply text-3xl;
+  }
+
+  .admin-tools {
+    @apply flex-col;
+  }
+
+  .admin-tools input,
+  .admin-tools select {
+    @apply max-w-none;
+  }
+
+  .admin-detail-grid {
+    @apply grid-cols-1;
+  }
+
+  .admin-range-bar {
+    @apply items-stretch;
+  }
+
+  .admin-add-subject-fields,
+  .admin-package-edit-grid,
+  .admin-service-packages {
+    @apply grid-cols-1;
+  }
+
+  .admin-subject-heading {
+    @apply flex-col;
+  }
+
+  .admin-account-stats {
+    @apply grid-cols-2;
+  }
+
+  .admin-account-tools > span {
+    @apply ml-0;
+  }
+}

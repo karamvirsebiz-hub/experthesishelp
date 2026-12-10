@@ -1,0 +1,245 @@
+const router = require("express").Router();
+const crypto = require("crypto");
+const { z } = require("zod");
+const Inquiry = require("../models/Inquiry");
+const Payment = require("../models/Payment");
+const { asyncHandler } = require("../middleware/common");
+const { authenticate } = require("../middleware/auth");
+const { isProhibitedWritingPrompt } = require("../utils/academicIntegrity");
+const {
+  createCashfreeOrder,
+  fetchCashfreeOrder,
+  getCashfreeMode,
+  getClientUrl,
+  normalizeCashfreePhone,
+  verifyCashfreeWebhookSignature,
+} = require("../services/cashfree");
+
+router.post("/checkout", authenticate, asyncHandler(async (req, res) => {
+  const { inquiryId, phone } = z.object({
+    inquiryId: z.string().length(24),
+    phone: z.string().trim().max(30).optional().default(""),
+  }).strict().parse(req.body);
+  const inquiry = await Inquiry.findById(inquiryId);
+  if (!inquiry) return res.status(404).json({ error: "Inquiry not found" });
+  const belongsToUser = inquiry.user
+    ? String(inquiry.user) === String(req.user._id)
+    : inquiry.email.toLowerCase() === req.user.email.toLowerCase();
+  if (!belongsToUser) return res.status(403).json({ error: "This inquiry belongs to another account" });
+  if (inquiry.status === "paid") return res.status(400).json({ error: "Already paid" });
+  if (!inquiry.details?.trim() || inquiry.details.trim().length < 3) {
+    return res.status(400).json({ error: "Enter a research topic before checkout" });
+  }
+  if (isProhibitedWritingPrompt(inquiry.details)) {
+    return res.status(400).json({ error: "Enter a research topic, not a request for thesis writing" });
+  }
+  if (inquiry.currency !== "INR") {
+    return res.status(400).json({ error: "Cashfree checkout currently supports INR only. Select INR for payment." });
+  }
+
+  const customerPhone = normalizeCashfreePhone(phone || inquiry.phone || req.user.phone);
+  const cashfreeOrderId = `inq_${inquiry._id}_${crypto.randomBytes(6).toString("hex")}`;
+  const cashfreeOrder = await createCashfreeOrder({
+    order_id: cashfreeOrderId,
+    order_amount: inquiry.amountMinor / 100,
+    order_currency: "INR",
+    customer_details: {
+      customer_id: `student_${req.user._id}`,
+      customer_name: req.user.name,
+      customer_email: req.user.email,
+      customer_phone: customerPhone,
+    },
+    order_meta: {
+      return_url: getClientUrl(`/payment/success?order_id=${encodeURIComponent(cashfreeOrderId)}`),
+    },
+    order_note: `${inquiry.subject} - ${inquiry.packageName || inquiry.service}`,
+  });
+  if (!cashfreeOrder.payment_session_id || cashfreeOrder.order_id !== cashfreeOrderId) {
+    const error = new Error("Cashfree did not return a valid payment session.");
+    error.status = 502;
+    throw error;
+  }
+
+  inquiry.phone = customerPhone;
+  inquiry.cashfreeOrderId = cashfreeOrderId;
+  inquiry.status = "awaiting_payment";
+  await inquiry.save();
+  res.json({
+    paymentSessionId: cashfreeOrder.payment_session_id,
+    mode: getCashfreeMode(),
+  });
+}));
+
+router.get("/status", authenticate, asyncHandler(async (req, res) => {
+  const { orderId } = z.object({
+    orderId: z.string().trim().min(1).max(100),
+  }).parse(req.query);
+
+  const cashfreeOrder = await fetchCashfreeOrder(orderId);
+  if (
+    cashfreeOrder.order_id !== orderId ||
+    cashfreeOrder.order_status !== "PAID" ||
+    cashfreeOrder.order_currency !== "INR" ||
+    !Number.isFinite(Number(cashfreeOrder.order_amount))
+  ) {
+    return res.status(202).json({
+      status: "pending",
+      message: "Payment confirmation is pending. Please refresh in a moment.",
+    });
+  }
+
+  const amountMinor = Math.round(Number(cashfreeOrder.order_amount) * 100);
+  const payment = await Payment.findOne({ cashfreeOrderId: orderId }).populate("order", "student");
+  if (payment) {
+    if (payment.amount !== amountMinor || payment.currency !== cashfreeOrder.order_currency) {
+      return res.status(400).json({ error: "Cashfree payment amount does not match the order." });
+    }
+    if (String(payment.order?.student || "") !== String(req.user._id)) {
+      return res.status(403).json({ error: "This payment belongs to another account." });
+    }
+    if (payment.status !== "paid") {
+      await Payment.updateOne(
+        { _id: payment._id, status: { $in: ["pending", "failed"] } },
+        { $set: { status: "paid", paidAt: new Date() } }
+      );
+      payment.status = "paid";
+    }
+    return res.json({
+      status: "paid",
+      kind: "order",
+      orderId: String(payment.order._id),
+      message: "Payment confirmed. Your expert order is ready for the next steps.",
+    });
+  }
+
+  const inquiry = await Inquiry.findOne({ cashfreeOrderId: orderId });
+  if (!inquiry) {
+    return res.status(404).json({ error: "Order not found for this payment." });
+  }
+  const belongsToUser = inquiry.user
+    ? String(inquiry.user) === String(req.user._id)
+    : inquiry.email.toLowerCase() === req.user.email.toLowerCase();
+  if (!belongsToUser) {
+    return res.status(403).json({ error: "This payment belongs to another account." });
+  }
+  if (inquiry.amountMinor !== amountMinor || inquiry.currency !== cashfreeOrder.order_currency) {
+    return res.status(400).json({ error: "Cashfree payment amount does not match the inquiry." });
+  }
+  if (inquiry.status !== "paid") {
+    await Inquiry.updateOne(
+      { _id: inquiry._id, cashfreeOrderId: orderId },
+      { $set: { status: "paid", paidAt: new Date() } }
+    );
+  }
+  return res.json({
+    status: "paid",
+    kind: "inquiry",
+    inquiryId: String(inquiry._id),
+    message: "Payment confirmed. The admin can now prepare your approved research outline.",
+  });
+}));
+
+async function confirmSuccessfulPayment(event) {
+  const orderId = event.data?.order?.order_id;
+  const paymentData = event.data?.payment;
+  if (
+    !orderId ||
+    paymentData?.payment_status !== "SUCCESS" ||
+    paymentData.payment_currency !== "INR" ||
+    !paymentData.cf_payment_id
+  ) {
+    const error = new Error("Cashfree success webhook is missing payment details.");
+    error.status = 400;
+    throw error;
+  }
+
+  const cashfreeOrder = await fetchCashfreeOrder(orderId);
+  if (
+    cashfreeOrder.order_id !== orderId ||
+    cashfreeOrder.order_status !== "PAID" ||
+    cashfreeOrder.order_currency !== "INR" ||
+    !Number.isFinite(Number(cashfreeOrder.order_amount))
+  ) {
+    const error = new Error("Cashfree has not confirmed this order as paid.");
+    error.status = 503;
+    throw error;
+  }
+  const amountMinor = Math.round(Number(cashfreeOrder.order_amount) * 100);
+
+  const payment = await Payment.findOne({ cashfreeOrderId: orderId });
+  if (payment) {
+    if (payment.amount !== amountMinor || payment.currency !== cashfreeOrder.order_currency) {
+      const error = new Error("Cashfree payment amount does not match the service order.");
+      error.status = 400;
+      throw error;
+    }
+    await Payment.updateOne(
+      { _id: payment._id, status: { $in: ["pending", "failed"] } },
+      { $set: { status: "paid", cashfreePaymentId: String(paymentData.cf_payment_id), paidAt: new Date() } }
+    );
+    return;
+  }
+
+  const inquiry = await Inquiry.findOne({ cashfreeOrderId: orderId });
+  if (!inquiry) {
+    const error = new Error("Inquiry not found for this Cashfree order.");
+    error.status = 404;
+    throw error;
+  }
+  if (inquiry.amountMinor !== amountMinor || inquiry.currency !== cashfreeOrder.order_currency) {
+    const error = new Error("Cashfree payment amount does not match the inquiry.");
+    error.status = 400;
+    throw error;
+  }
+  await Inquiry.updateOne(
+    { _id: inquiry._id, cashfreeOrderId: orderId },
+    { $set: { status: "paid", cashfreePaymentId: String(paymentData.cf_payment_id), paidAt: new Date() } }
+  );
+}
+
+async function markFailedPayment(event) {
+  const orderId = event.data?.order?.order_id;
+  if (!orderId) return;
+
+  const paymentResult = await Payment.updateOne(
+    { cashfreeOrderId: orderId, status: "pending" },
+    { $set: { status: "failed" } }
+  );
+  if (paymentResult.matchedCount) return;
+  await Inquiry.updateOne(
+    { cashfreeOrderId: orderId, status: "awaiting_payment" },
+    { $set: { status: "new" } }
+  );
+}
+
+exports.webhook = asyncHandler(async (req, res) => {
+  const rawBody = req.body;
+  const signature = req.get("x-webhook-signature");
+  const timestamp = req.get("x-webhook-timestamp");
+  const secretKey = (process.env.CASHFREE_SECRET_KEY || "").trim();
+  if (!secretKey || /^(?:replace-me|replace_me|your-api-key)$/i.test(secretKey)) {
+    return res.status(503).json({ error: "Cashfree webhook is not configured. Add CASHFREE_SECRET_KEY to the server .env file." });
+  }
+  if (!verifyCashfreeWebhookSignature(rawBody, timestamp, signature)) {
+    return res.status(400).json({ error: "Cashfree webhook signature is invalid" });
+  }
+
+  let event;
+  try {
+    event = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    return res.status(400).json({ error: "Cashfree webhook body is invalid" });
+  }
+  if (!event || typeof event !== "object") {
+    return res.status(400).json({ error: "Cashfree webhook body is invalid" });
+  }
+
+  if (event.type === "PAYMENT_SUCCESS_WEBHOOK") {
+    await confirmSuccessfulPayment(event);
+  } else if (event.type === "PAYMENT_FAILED_WEBHOOK" || event.type === "PAYMENT_USER_DROPPED_WEBHOOK") {
+    await markFailedPayment(event);
+  }
+  res.json({ received: true });
+});
+
+exports.router = router;
