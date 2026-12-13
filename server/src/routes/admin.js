@@ -499,6 +499,26 @@ router.post("/inquiries/:id/replies", asyncHandler(async (req, res) => {
   doc ? res.json(doc) : res.status(404).json({ error: "Not found" });
 }));
 
+router.post("/orders/:id/outline", asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id).populate("payment");
+  if (!order) return res.status(404).json({ error: "Order not found" });
+  if (order.payment?.status !== "paid") {
+    return res.status(409).json({ error: "Only paid orders can generate an outline" });
+  }
+  if (!order.researchTopic?.trim()) {
+    return res.status(400).json({ error: "This order has no research topic for an outline" });
+  }
+  if (!order.researchPlan) {
+    order.researchPlan = await createStoredResearchPlan(
+      order.researchTopic,
+      order.targetPages || 100
+    );
+  }
+  order.status = "delivered";
+  await order.save();
+  res.json({ order });
+}));
+
 router.post("/inquiries/:id/outline", asyncHandler(async (req, res) => {
   const inquiry = await Inquiry.findById(req.params.id);
   if (!inquiry) return res.status(404).json({ error: "Inquiry not found" });

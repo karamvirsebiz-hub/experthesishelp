@@ -100,6 +100,14 @@ export const startCheckout = (inquiryId, phone) =>
 export const getPaymentStatus = (orderId) =>
   authenticatedRequest(`/api/payments/status?orderId=${encodeURIComponent(orderId)}`);
 
+export async function requestPasswordReset(email) {
+  return post("/api/auth/forgot-password", { email });
+}
+
+export async function resetPassword(token, password) {
+  return post("/api/auth/reset-password", { token, password });
+}
+
 export async function registerAccount(payload) {
   const data = await post("/api/auth/register", payload);
   setAccessToken(data.accessToken, data.user);

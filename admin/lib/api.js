@@ -1,6 +1,49 @@
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const ACCESS_TOKEN_KEY = "scholaredge_access_token";
 
+async function authRequest(path, body) {
+  const response = await fetch(API + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+export async function loginAdminAccount(payload) {
+  const data = await authRequest("/api/auth/admin/login", payload);
+  if (typeof window !== "undefined") sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
+  return data.user;
+}
+
+export async function restoreAdminSession() {
+  const data = await authRequest("/api/auth/refresh", {});
+  if (data.user?.role !== "admin") {
+    clearAdminSession();
+    return null;
+  }
+  if (typeof window !== "undefined") sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
+  return data.user;
+}
+
+export function clearAdminSession() {
+  if (typeof window !== "undefined") sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+}
+
+export async function logoutAdminAccount() {
+  try {
+    await authRequest("/api/auth/logout", {});
+  } finally {
+    clearAdminSession();
+  }
+}
+
+export const requestPasswordReset = (email) =>
+  authRequest("/api/auth/forgot-password", { email });
+
 function getAccessToken() {
   return typeof window === "undefined"
     ? ""
@@ -15,7 +58,7 @@ async function adminRequest(path, apiKey, options = {}) {
     ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     ...(options.headers || {}),
   };
-  const response = await fetch(API + path, { ...options, headers });
+  const response = await fetch(API + path, { ...options, headers, credentials: "include" });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Request failed");
   return data;
@@ -112,6 +155,11 @@ export const setAdminOrderStatus = (apiKey, orderId, status) =>
     body: JSON.stringify({ status }),
   });
 
+export const generateAdminOrderOutline = (apiKey, orderId) =>
+  adminRequest(`/api/admin/orders/${orderId}/outline`, apiKey, {
+    method: "POST",
+  });
+
 export const getAdminOrderFileDownload = (apiKey, orderId, fileId) =>
   adminRequest(`/api/admin/orders/${orderId}/files/${fileId}`, apiKey);
 
@@ -151,4 +199,9 @@ export const replyToAdminInquiry = (apiKey, id, text) =>
   adminRequest(`/api/admin/inquiries/${id}/replies`, apiKey, {
     method: "POST",
     body: JSON.stringify({ text }),
+  });
+
+export const generateAdminInquiryOutline = (apiKey, id) =>
+  adminRequest(`/api/admin/inquiries/${id}/outline`, apiKey, {
+    method: "POST",
   });

@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema(
     isVerified: { type: Boolean, default: false },
     lastLoginAt: { type: Date, default: null },
     loginCount: { type: Number, min: 0, default: 0 },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
     refreshTokenHash: { type: String, select: false },
     refreshTokenExpiresAt: { type: Date, select: false },
   },

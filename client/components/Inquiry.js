@@ -113,7 +113,7 @@ export default function Inquiry({ quote }) {
           <div className="fu">
             <button className="btn" type="button" disabled={busy || !authReady || !quote.data} onClick={() => submit(true)}>Pay securely now</button>{" "}
             <button className="btn o" type="button" disabled={busy || !authReady || !quote.data} onClick={() => submit(false)}>Send inquiry only</button>
-            <p className="sub">After payment and admin approval, your research outline will appear in your dashboard. We do not write full theses for submission.</p>
+            <p className="sub">Your research outline will start generating immediately after payment. It will usually be available in your dashboard within 10-30 minutes. No admin approval is required.</p>
             <div id="ms" role={msg.err ? "alert" : "status"} style={msg.err ? { color: "#d33" } : undefined}>{msg.t}</div>
           </div>
         </div>

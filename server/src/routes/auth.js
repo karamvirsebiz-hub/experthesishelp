@@ -6,6 +6,7 @@ const { z } = require("zod");
 const User = require("../models/User");
 const { asyncHandler } = require("../middleware/common");
 const { authenticate } = require("../middleware/auth");
+const { sendPasswordResetEmail } = require("../services/email");
 const {
   signAccessToken,
   signRefreshToken,
@@ -38,6 +39,13 @@ const registrationSchema = z.object({
 const loginSchema = z.object({
   email: z.string().trim().email().max(160).transform((value) => value.toLowerCase()),
   password: z.string().min(1).max(128),
+}).strict();
+const emailSchema = z.object({
+  email: z.string().trim().email().max(160).transform((value) => value.toLowerCase()),
+}).strict();
+const resetPasswordSchema = z.object({
+  token: z.string().min(32).max(200),
+  password: registrationSchema.shape.password,
 }).strict();
 
 const profileUpdateSchema = z.object({
@@ -115,6 +123,60 @@ router.post("/login", authLimiter, asyncHandler(async (req, res) => {
   }
   const accessToken = await createSession(user, res, true);
   res.json({ accessToken, user: publicUser(user) });
+}));
+
+router.post("/admin/login", authLimiter, asyncHandler(async (req, res) => {
+  const input = loginSchema.parse(req.body);
+  const user = await User.findOne({ email: input.email }).select("+passwordHash");
+  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
+    return res.status(401).json({ error: "Email or password is incorrect" });
+  }
+  if (user.role !== "admin") {
+    return res.status(403).json({ error: "This account does not have admin access." });
+  }
+  const accessToken = await createSession(user, res, true);
+  res.json({ accessToken, user: publicUser(user) });
+}));
+
+router.post("/forgot-password", authLimiter, asyncHandler(async (req, res) => {
+  const { email } = emailSchema.parse(req.body);
+  const user = await User.findOne({ email });
+  if (!user) {
+    return res.json({ message: "If an account exists for that email, a password reset link will be sent." });
+  }
+  const token = crypto.randomBytes(32).toString("hex");
+  user.passwordResetTokenHash = hashToken(token);
+  user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  await user.save();
+  try {
+    await sendPasswordResetEmail(user.email, token);
+  } catch (error) {
+    await User.updateOne(
+      { _id: user._id, passwordResetTokenHash: hashToken(token) },
+      { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 } }
+    );
+    console.error("Password recovery email delivery failed:", error.message);
+  }
+  res.json({ message: "If an account exists for that email, a password reset link will be sent." });
+}));
+
+router.post("/reset-password", authLimiter, asyncHandler(async (req, res) => {
+  const { token, password } = resetPasswordSchema.parse(req.body);
+  const passwordResetTokenHash = hashToken(token);
+  const user = await User.findOne({
+    passwordResetTokenHash,
+    passwordResetExpiresAt: { $gt: new Date() },
+  }).select("+passwordResetTokenHash +passwordResetExpiresAt");
+  if (!user) {
+    return res.status(400).json({ error: "This password reset link is invalid or has expired. Request a new one." });
+  }
+  user.passwordHash = await bcrypt.hash(password, 12);
+  user.passwordResetTokenHash = undefined;
+  user.passwordResetExpiresAt = undefined;
+  user.refreshTokenHash = undefined;
+  user.refreshTokenExpiresAt = undefined;
+  await user.save();
+  res.json({ message: "Password reset successfully. You can now sign in with your new password." });
 }));
 
 router.post("/refresh", authLimiter, asyncHandler(async (req, res) => {

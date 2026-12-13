@@ -3,9 +3,11 @@ const crypto = require("crypto");
 const { z } = require("zod");
 const Inquiry = require("../models/Inquiry");
 const Payment = require("../models/Payment");
+const Order = require("../models/Order");
 const { asyncHandler } = require("../middleware/common");
 const { authenticate } = require("../middleware/auth");
 const { isProhibitedWritingPrompt } = require("../utils/academicIntegrity");
+const { createStoredResearchPlan } = require("../services/aiGeneration");
 const {
   createCashfreeOrder,
   fetchCashfreeOrder,
@@ -14,6 +16,38 @@ const {
   normalizeCashfreePhone,
   verifyCashfreeWebhookSignature,
 } = require("../services/cashfree");
+
+async function generateAndDeliverPaidOrderOutline(orderId) {
+  if (!orderId) return;
+  const order = await Order.findById(orderId);
+  if (
+    !order ||
+    !order.researchTopic?.trim()
+  ) return;
+  if (!order.researchPlan) {
+    order.researchPlan = await createStoredResearchPlan(
+      order.researchTopic,
+      order.targetPages || 100
+    );
+  }
+  order.status = "delivered";
+  await order.save();
+}
+
+async function generatePaidInquiryOutline(inquiry) {
+  if (!inquiry) return;
+  if (
+    !inquiry ||
+    !inquiry.details?.trim()
+  ) return;
+  if (!inquiry.researchPlan) {
+    inquiry.researchPlan = await createStoredResearchPlan(
+      inquiry.details,
+      inquiry.targetPages || 100
+    );
+  }
+  await inquiry.save();
+}
 
 router.post("/checkout", authenticate, asyncHandler(async (req, res) => {
   const { inquiryId, phone } = z.object({
@@ -104,11 +138,16 @@ router.get("/status", authenticate, asyncHandler(async (req, res) => {
       );
       payment.status = "paid";
     }
+    await generateAndDeliverPaidOrderOutline(payment.order?._id || payment.order);
+    const deliveredOrder = await Order.findById(payment.order?._id || payment.order).select("status researchPlan");
     return res.json({
       status: "paid",
       kind: "order",
       orderId: String(payment.order._id),
-      message: "Payment confirmed. Your expert order is ready for the next steps.",
+      delivered: deliveredOrder?.status === "delivered" && Boolean(deliveredOrder.researchPlan),
+      message: deliveredOrder?.status === "delivered" && deliveredOrder.researchPlan
+        ? "Payment confirmed. Your research outline has been delivered."
+        : "Payment confirmed. Your research outline is being generated.",
     });
   }
 
@@ -131,11 +170,16 @@ router.get("/status", authenticate, asyncHandler(async (req, res) => {
       { $set: { status: "paid", paidAt: new Date() } }
     );
   }
+  await generatePaidInquiryOutline(inquiry);
+  await inquiry.save();
   return res.json({
     status: "paid",
     kind: "inquiry",
     inquiryId: String(inquiry._id),
-    message: "Payment confirmed. The admin can now prepare your approved research outline.",
+    delivered: Boolean(inquiry.researchPlan),
+    message: inquiry.researchPlan
+      ? "Payment confirmed. Your research outline has been delivered."
+      : "Payment confirmed. Your research outline is being generated.",
   });
 }));
 
@@ -177,6 +221,11 @@ async function confirmSuccessfulPayment(event) {
       { _id: payment._id, status: { $in: ["pending", "failed"] } },
       { $set: { status: "paid", cashfreePaymentId: String(paymentData.cf_payment_id), paidAt: new Date() } }
     );
+    try {
+      await generateAndDeliverPaidOrderOutline(payment.order);
+    } catch (error) {
+      console.error("Could not generate the paid order research outline", error);
+    }
     return;
   }
 
@@ -195,6 +244,11 @@ async function confirmSuccessfulPayment(event) {
     { _id: inquiry._id, cashfreeOrderId: orderId },
     { $set: { status: "paid", cashfreePaymentId: String(paymentData.cf_payment_id), paidAt: new Date() } }
   );
+  try {
+    await generatePaidInquiryOutline(inquiry);
+  } catch (error) {
+    console.error("Could not generate the paid inquiry research outline", error);
+  }
 }
 
 async function markFailedPayment(event) {

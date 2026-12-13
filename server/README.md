@@ -12,6 +12,8 @@ MongoDB and `JWT_SECRET` are the only required server settings for the API. Cash
 
 - `POST /api/auth/register` — create a student account; requires name, email, and a 12+ character password.
 - `POST /api/auth/login` — returns a short-lived access token and sets a rotating, HttpOnly refresh-token cookie.
+- `POST /api/auth/admin/login` — same email/password login, restricted to accounts with the admin role.
+- `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` — email a single-use password reset link, expiring after 30 minutes.
 - `POST /api/auth/refresh` — rotates the refresh cookie and returns a new access token.
 - `POST /api/auth/logout` — revokes the refresh token and clears its cookie.
 - `GET /api/auth/me` — returns the authenticated user (Bearer access token).
@@ -23,7 +25,7 @@ Register the intended admin/expert account, then assign its role from the server
     npm run set-user-role -- admin@example.com admin
     npm run set-user-role -- expert@example.com expert
 
-The existing admin API key remains supported for the current dashboard during migration; JWT users with the admin role can use admin APIs as well.
+The admin dashboard signs in with an admin account email and password. Password recovery sends through Brevo's transactional email API; configure a valid Brevo API key as `BREVO_API_KEY`, a verified `EMAIL_FROM` sender, and the client-first `CLIENT_URL` list. SMTP credentials such as `EMAIL_PASSWORD` are not Brevo API keys and cannot be used for this API integration.
 
 ## Cashfree Checkout and webhook
 

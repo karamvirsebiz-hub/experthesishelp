@@ -24,7 +24,7 @@ export default function Success() {
       try {
         const result = await getPaymentStatus(orderId);
         if (!active) return;
-        confirmed = result.status === "paid";
+        confirmed = result.status === "paid" && result.delivered !== false;
         setStatus(result.status);
         setMessage(result.message);
       } catch (error) {
@@ -62,7 +62,7 @@ export default function Success() {
         </h1>
         <p className="sub">{message}</p>
         {status === "paid" && (
-          <p className="sub">Your expert or admin will update the dashboard. Feedback files are released only after expert delivery and admin approval.</p>
+          <p className="sub">Payment received. Your research outline is generating now and should appear in your dashboard within 10-30 minutes. No manual admin approval is required.</p>
         )}
         <a href="/dashboard"><button className="btn">Go to dashboard</button></a>
       </div>

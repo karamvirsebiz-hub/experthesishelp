@@ -8,6 +8,8 @@ import {
   getAdminOrders,
   getAdminOrderAnalytics,
   getAdminRegisteredUsers,
+  getAdminInquiries,
+  generateAdminOrderOutline,
   setAdminOrderStatus,
   updateAdminUserRole,
 } from "@/lib/api";
@@ -85,8 +87,9 @@ function PaymentTrend({ trend }) {
   );
 }
 
-export default function AdminOperations({ apiKey }) {
+export default function AdminOperations({ apiKey, mode = "operations" }) {
   const [orders, setOrders] = useState([]);
+  const [paidInquiries, setPaidInquiries] = useState([]);
   const [experts, setExperts] = useState([]);
   const [users, setUsers] = useState({ items: [], total: 0, pages: 1, summary: null });
   const [userQuery, setUserQuery] = useState("");
@@ -101,14 +104,18 @@ export default function AdminOperations({ apiKey }) {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [orderStatus, setOrderStatus] = useState("");
+  const [orderQuery, setOrderQuery] = useState("");
 
   const loadMarketplace = useCallback(async () => {
-    const [orderData, expertData] = await Promise.all([
+    const [orderData, expertData, inquiryData] = await Promise.all([
       getAdminOrders(apiKey, { limit: 100 }),
       getAdminExperts(apiKey),
+      getAdminInquiries(apiKey, { limit: 100, status: "paid" }),
     ]);
     setOrders(orderData.items);
     setExperts(expertData.items);
+    setPaidInquiries(inquiryData.items);
   }, [apiKey]);
 
   useEffect(() => {
@@ -182,6 +189,14 @@ export default function AdminOperations({ apiKey }) {
     );
   }
 
+  async function generateOutline(orderId) {
+    await runAction(
+      orderId,
+      () => generateAdminOrderOutline(apiKey, orderId),
+      "Research outline generated and released to the student."
+    );
+  }
+
   async function changeUserRole(account, role) {
     setBusyId(account._id);
     setError("");
@@ -219,6 +234,8 @@ export default function AdminOperations({ apiKey }) {
 
   return (
     <div className="mt-6 grid gap-3.5">
+      {mode !== "orders" && (
+      <>
       <section className="admin-panel">
         <h2>Marketplace operations</h2>
         <p className="mb-0 mt-1 text-sm text-slate-500">
@@ -361,6 +378,34 @@ export default function AdminOperations({ apiKey }) {
           </div>
         ) : <p className="admin-empty">Submitted expert profiles will appear here for review.</p>}
       </section>
+      </>
+      )}
+
+      {mode === "orders" && paidInquiries.length > 0 && (
+        <section className="admin-panel">
+          <div className="admin-panel-title">
+            <h2>Paid thesis payments</h2>
+            <p>Payments made directly for research topics; no admin approval is needed.</p>
+          </div>
+          <div className="grid gap-3 pt-3">
+            {paidInquiries.map((inquiry) => (
+              <article className="rounded-lg border border-slate-200 bg-slate-50 p-4" key={inquiry._id}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <strong className="block text-slate-800">{inquiry.name}</strong>
+                    <span className="text-sm text-slate-500">{inquiry.email}</span>
+                    <p className="mb-0 mt-2 text-sm"><strong>Topic:</strong> {inquiry.details || "Not provided"}</p>
+                    <p className="mb-0 mt-1 text-sm"><strong>Target:</strong> {inquiry.targetPages || 100} pages</p>
+                  </div>
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700">
+                    {inquiry.researchPlan ? "Delivered" : "Generating"}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="admin-panel p-0">
         <div className="admin-panel-title mx-5 flex items-center justify-between py-5">
@@ -368,13 +413,59 @@ export default function AdminOperations({ apiKey }) {
             <h2>Service orders</h2>
             <p>Assign paid orders and review feedback before releasing it.</p>
           </div>
-          <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600" onClick={() => loadMarketplace().catch((requestError) => setError(requestError.message))}>
-            Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              type="search"
+              aria-label="Search service orders"
+              value={orderQuery}
+              onChange={(event) => setOrderQuery(event.target.value)}
+              placeholder="Search topic, student, or order ID..."
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600"
+            />
+            <select
+              aria-label="Filter orders by status"
+              value={orderStatus}
+              onChange={(event) => setOrderStatus(event.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600"
+            >
+              <option value="">All statuses</option>
+              <option value="submitted">Submitted</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_review">In review</option>
+              <option value="pending_approval">Pending approval</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600" onClick={() => loadMarketplace().catch((requestError) => setError(requestError.message))}>
+              Refresh
+            </button>
+          </div>
         </div>
-        {loading ? <p className="admin-empty">Loading service orders...</p> : orders.length ? (
+        {loading ? <p className="admin-empty">Loading service orders...</p> : orders.filter((order) => {
+          if (orderStatus && order.status !== orderStatus) return false;
+          if (!orderQuery.trim()) return true;
+          const query = orderQuery.trim().toLowerCase();
+          return [
+            String(order._id),
+            order.researchTopic,
+            order.student?.name,
+            order.student?.email,
+            order.service?.title,
+          ].some((value) => String(value || "").toLowerCase().includes(query));
+        }).length ? (
           <div>
-            {orders.map((order) => (
+            {orders.filter((order) => {
+              if (orderStatus && order.status !== orderStatus) return false;
+              if (!orderQuery.trim()) return true;
+              const query = orderQuery.trim().toLowerCase();
+              return [
+                String(order._id),
+                order.researchTopic,
+                order.student?.name,
+                order.student?.email,
+                order.service?.title,
+              ].some((value) => String(value || "").toLowerCase().includes(query));
+            }).map((order) => (
               <div key={order._id}>
                 <div className="grid gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4 sm:grid-cols-2">
                   <label className="l">
@@ -392,12 +483,18 @@ export default function AdminOperations({ apiKey }) {
                     </select>
                   </label>
                   {order.status === "pending_approval" && (
+                    <div className="flex flex-wrap items-end gap-2 text-sm text-slate-600">
+                      Research outline delivery is automatic after payment. No admin approval is required.
+                    </div>
+                  )}
+                  {order.payment?.status === "paid" && !["delivered", "cancelled"].includes(order.status) && (
                     <div className="flex flex-wrap items-end gap-2">
-                      <button className="btn px-3 py-2 shadow-none" disabled={busyId === order._id || order.payment?.status !== "paid"} onClick={() => changeStatus(order._id, "delivered")}>
-                        {busyId === order._id ? "Generating outline..." : "Approve feedback & outline"}
-                      </button>
-                      <button className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700" disabled={busyId === order._id} onClick={() => changeStatus(order._id, "in_review")}>
-                        Request revisions
+                      <button
+                        className="btn px-3 py-2 shadow-none"
+                        disabled={busyId === order._id}
+                        onClick={() => generateOutline(order._id)}
+                      >
+                        {busyId === order._id ? "Generating outline..." : "Generate & deliver outline"}
                       </button>
                     </div>
                   )}

@@ -12,6 +12,11 @@ import {
   getAdminRegisteredUsers,
   updateInquiryStatus,
   replyToAdminInquiry,
+  loginAdminAccount,
+  restoreAdminSession,
+  logoutAdminAccount,
+  clearAdminSession,
+  requestPasswordReset,
 } from "@/lib/api";
 import PricingManager from "@/components/admin/PricingManager";
 import ServiceManager from "@/components/admin/ServiceManager";
@@ -23,6 +28,7 @@ const navItems = [
   { id: "payments", label: "Payments", icon: "$" },
   { id: "customers", label: "Customers", icon: "♙" },
   { id: "accounts", label: "Registered users", icon: "◎" },
+  { id: "orders", label: "Service orders", icon: "□" },
   { id: "operations", label: "Operations", icon: "▣" },
   { id: "pricing", label: "Pricing", icon: "¢" },
   { id: "services", label: "Services", icon: "◇" },
@@ -34,6 +40,7 @@ const pageTitles = {
   payments: "Payments",
   customers: "Customers",
   accounts: "Registered users",
+  orders: "Service orders",
   operations: "Operations",
   pricing: "Pricing",
   services: "Services",
@@ -167,6 +174,12 @@ function ActivityTrend({ trend }) {
 export default function AdminPage() {
   const [apiKey, setApiKey] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [forgotPassword, setForgotPassword] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
   const [active, setActive] = useState("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [stats, setStats] = useState({ byStatus: [], revenueByCurrency: [] });
@@ -199,11 +212,13 @@ export default function AdminPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("scholaredge_admin_key");
-    if (saved) {
-      setApiKey(saved);
-      setLoggedIn(true);
-    }
+    let active = true;
+    restoreAdminSession()
+      .then((user) => {
+        if (active && user) setLoggedIn(true);
+      })
+      .catch(() => clearAdminSession());
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -259,7 +274,7 @@ export default function AdminPage() {
         if (active) {
           setError(requestError.message);
           if (requestError.message === "Unauthorized" || requestError.message === "Authentication required") {
-            sessionStorage.removeItem("scholaredge_admin_key");
+            clearAdminSession();
             setLoggedIn(false);
           }
         }
@@ -291,7 +306,7 @@ export default function AdminPage() {
     } catch (err) {
       setError(err.message);
       if (err.message === "Unauthorized") {
-        sessionStorage.removeItem("scholaredge_admin_key");
+        clearAdminSession();
         setLoggedIn(false);
       }
     } finally {
@@ -307,7 +322,7 @@ export default function AdminPage() {
     } catch (err) {
       setError(err.message);
       if (err.message === "Unauthorized") {
-        sessionStorage.removeItem("scholaredge_admin_key");
+        clearAdminSession();
         setLoggedIn(false);
       }
     } finally {
@@ -328,7 +343,7 @@ export default function AdminPage() {
     } catch (err) {
       setError(err.message);
       if (err.message === "Unauthorized") {
-        sessionStorage.removeItem("scholaredge_admin_key");
+        clearAdminSession();
         setLoggedIn(false);
       }
     } finally {
@@ -349,7 +364,7 @@ export default function AdminPage() {
     } catch (err) {
       setError(err.message);
       if (err.message === "Unauthorized") {
-        sessionStorage.removeItem("scholaredge_admin_key");
+        clearAdminSession();
         setLoggedIn(false);
       }
     } finally {
@@ -363,18 +378,47 @@ export default function AdminPage() {
     setCustomerPage(1);
   }
 
-  function login(event) {
+  async function login(event) {
     event.preventDefault();
-    if (!apiKey.trim()) return;
-    sessionStorage.setItem("scholaredge_admin_key", apiKey.trim());
-    setApiKey(apiKey.trim());
-    setLoggedIn(true);
+    setAuthBusy(true);
+    setError("");
+    setAuthMessage("");
+    try {
+      await loginAdminAccount({ email: loginEmail, password: loginPassword });
+      setApiKey("");
+      setLoggedIn(true);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setAuthBusy(false);
+    }
   }
 
-  function logout() {
-    sessionStorage.removeItem("scholaredge_admin_key");
-    setLoggedIn(false);
-    setApiKey("");
+  async function requestAdminPasswordReset(event) {
+    event.preventDefault();
+    setAuthBusy(true);
+    setError("");
+    setAuthMessage("");
+    try {
+      const result = await requestPasswordReset(loginEmail);
+      setAuthMessage(result.message);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function logout() {
+    try {
+      await logoutAdminAccount();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoggedIn(false);
+      setApiKey("");
+      setLoginPassword("");
+    }
   }
 
   function markNotificationsRead(kind) {
@@ -458,21 +502,31 @@ export default function AdminPage() {
   if (!loggedIn) {
     return (
       <main className="admin-login">
-        <form className="admin-login-card" onSubmit={login}>
+        <form className="admin-login-card" onSubmit={forgotPassword ? requestAdminPasswordReset : login}>
           <Brand className="lg admin-logo" />
-          <h1>Admin access</h1>
-          <p>Enter the server admin API key to continue.</p>
+          <h1>{forgotPassword ? "Reset your password" : "Admin sign in"}</h1>
+          <p>{forgotPassword ? "Enter your admin email and we will email a secure reset link." : "Sign in with your admin account email and password."}</p>
           {error && <div className="admin-error">{error}</div>}
-          <label className="l" htmlFor="admin-key">Admin API key</label>
-          <input
-            id="admin-key"
-            type="password"
-            value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
-            autoComplete="current-password"
-            required
-          />
-          <button className="btn admin-login-button" type="submit">Sign in</button>
+          {authMessage && <div className="admin-success" role="status">{authMessage}</div>}
+          <label className="l" htmlFor="admin-email">Admin email</label>
+          <input id="admin-email" type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} autoComplete="email" required />
+          {!forgotPassword && (
+            <>
+              <label className="l" htmlFor="admin-password">Password</label>
+              <div className="password-input-wrap">
+                <input id="admin-password" type={showLoginPassword ? "text" : "password"} value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} autoComplete="current-password" required />
+                <button type="button" className="password-visibility-button" aria-label={showLoginPassword ? "Hide password" : "Show password"} onClick={() => setShowLoginPassword((visible) => !visible)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{showLoginPassword && <path d="m3 3 18 18" />}</svg>
+                </button>
+              </div>
+            </>
+          )}
+          <button className="btn admin-login-button" type="submit" disabled={authBusy}>
+            {authBusy ? "Please wait..." : forgotPassword ? "Send reset link" : "Sign in"}
+          </button>
+          <button className="admin-auth-link" type="button" onClick={() => { setForgotPassword((value) => !value); setError(""); setAuthMessage(""); }}>
+            {forgotPassword ? "Back to sign in" : "Forgot password?"}
+          </button>
         </form>
       </main>
     );
@@ -646,7 +700,11 @@ export default function AdminPage() {
                       <td>{item.currency} {item.total?.toLocaleString()}</td>
                       <td>
                         <span className={`admin-badge ${item.status}`}>
-                          {statusLabels[item.status] || item.status}
+                          {item.status === "paid" && item.researchPlan
+                            ? "Delivered"
+                            : item.status === "paid"
+                              ? "Generating"
+                              : statusLabels[item.status] || item.status}
                         </span>
                       </td>
                       <td>{new Date(item.createdAt).toLocaleDateString()}</td>
@@ -907,7 +965,9 @@ export default function AdminPage() {
             </div>
           </section>
         ) : active === "operations" ? (
-          <AdminOperations apiKey={apiKey} />
+          <AdminOperations apiKey={apiKey} mode="operations" />
+        ) : active === "orders" ? (
+          <AdminOperations apiKey={apiKey} mode="orders" />
         ) : active === "pricing" ? (
           <PricingManager apiKey={apiKey} />
         ) : (
@@ -957,6 +1017,13 @@ export default function AdminPage() {
                 </button>
               </form>
             </section>
+            {selected.status === "paid" && (
+              <div className="admin-success" role="status">
+                {selected.researchPlan
+                  ? "Payment received. Research outline delivered."
+                  : "Payment received. Research outline is generating automatically. No admin approval is required."}
+              </div>
+            )}
             {selected.status !== "paid" && (
               <label className="admin-status-update">
                 <span>Update status</span>

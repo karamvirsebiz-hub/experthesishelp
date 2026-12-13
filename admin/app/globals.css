@@ -85,6 +85,29 @@
     @apply mt-3 w-full shadow-none;
   }
 
+  .admin-auth-link {
+    @apply mt-3 w-full border-0 bg-transparent text-sm font-semibold text-blue-800 underline;
+  }
+
+  .password-input-wrap {
+    @apply relative;
+  }
+
+  .password-input-wrap input {
+    @apply pr-12;
+  }
+
+  .password-visibility-button {
+    @apply absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center border-0 bg-transparent text-slate-500;
+  }
+
+  .password-visibility-button svg {
+    @apply h-5 w-5 fill-none stroke-current;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .admin-error {
     @apply my-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-700;
   }
