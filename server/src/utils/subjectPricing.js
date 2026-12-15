@@ -2,6 +2,9 @@ const SubjectPricing = require("../models/SubjectPricing");
 const { SUBJECTS } = require("../config/pricing");
 
 const PRICING_MIGRATION_VERSION = 2;
+const PRICING_CACHE_TTL_MS = 60 * 1000;
+let cachedCatalog;
+let cachedAt = 0;
 const COMPUTER_SCIENCE_PACKAGES = {
   demo: {
     name: "Demo",
@@ -58,6 +61,10 @@ function applyPricingMigration(catalog) {
 }
 
 async function getSubjectPricing() {
+  if (cachedCatalog && Date.now() - cachedAt < PRICING_CACHE_TTL_MS) {
+    return cachedCatalog;
+  }
+
   const defaultSubjects = Object.keys(SUBJECTS).map((name) => ({
     name,
     description: "",
@@ -69,7 +76,19 @@ async function getSubjectPricing() {
     { new: true, upsert: true, setDefaultsOnInsert: true }
   );
   if (applyPricingMigration(catalog)) await catalog.save();
+  cachedCatalog = catalog;
+  cachedAt = Date.now();
   return catalog;
 }
 
-module.exports = { PACKAGE_DEFAULTS, applyPricingMigration, getSubjectPricing };
+function invalidateSubjectPricingCache() {
+  cachedCatalog = undefined;
+  cachedAt = 0;
+}
+
+module.exports = {
+  PACKAGE_DEFAULTS,
+  applyPricingMigration,
+  getSubjectPricing,
+  invalidateSubjectPricingCache,
+};

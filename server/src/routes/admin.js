@@ -7,7 +7,7 @@ const ExpertProfile = require("../models/ExpertProfile");
 const Payment = require("../models/Payment");
 const User = require("../models/User");
 const Message = require("../models/Message");
-const { getSubjectPricing } = require("../utils/subjectPricing");
+const { getSubjectPricing, invalidateSubjectPricingCache } = require("../utils/subjectPricing");
 const { asyncHandler, adminOnly } = require("../middleware/common");
 const { hasPdfAndDocx } = require("../utils/deliverableFiles");
 const { getPrivateDownloadUrl } = require("../services/privateFiles");
@@ -92,6 +92,7 @@ router.post("/pricing/subjects", asyncHandler(async (req, res) => {
   }
   catalog.subjects.push(subject);
   await catalog.save();
+  invalidateSubjectPricingCache();
   res.status(201).json({ subjects: catalog.subjects });
 }));
 
@@ -105,6 +106,7 @@ router.put("/pricing/subjects/:id", asyncHandler(async (req, res) => {
   }
   current.set(subject);
   await catalog.save();
+  invalidateSubjectPricingCache();
   res.json({ subjects: catalog.subjects });
 }));
 

@@ -27,7 +27,13 @@ app.post("/api/webhook", express.raw({ type: "application/json" }), webhook);
 app.use(express.json({ limit: "50kb" }));
 app.use(cookieParser());
 app.use(mongoSanitize());
-app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 100, standardHeaders: true, legacyHeaders: false }));
+app.use("/api", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method),
+}));
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 app.use("/api/auth", require("./routes/auth"));

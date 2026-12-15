@@ -2,6 +2,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || "/gateway";
 const ACCESS_TOKEN_KEY = "scholaredge_access_token";
 const SESSION_USER_KEY = "scholaredge_session_user";
 let refreshPromise;
+let pricingPromise;
 
 function getAccessToken() {
   return typeof window === "undefined" ? "" : sessionStorage.getItem(ACCESS_TOKEN_KEY) || "";
@@ -210,10 +211,17 @@ export const saveExpertProfile = (profile) =>
   });
 
 export async function getPricing() {
-  const res = await fetch(API + "/api/pricing");
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Could not load package pricing");
-  return data;
+  if (!pricingPromise) {
+    pricingPromise = (async () => {
+      const res = await fetch(API + "/api/pricing");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not load package pricing");
+      return data;
+    })().finally(() => {
+      pricingPromise = undefined;
+    });
+  }
+  return pricingPromise;
 }
 
 export async function getServices() {

@@ -1,6 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { PACKAGE_DEFAULTS, applyPricingMigration } = require("../src/utils/subjectPricing");
+const SubjectPricing = require("../src/models/SubjectPricing");
+const {
+  PACKAGE_DEFAULTS,
+  applyPricingMigration,
+  getSubjectPricing,
+  invalidateSubjectPricingCache,
+} = require("../src/utils/subjectPricing");
 
 function makeCatalog(pricingMigrationVersion = 0) {
   return {
@@ -59,4 +65,31 @@ test("updates legacy Computer Science descriptions without changing admin prices
   assert.equal(catalog.subjects[0].packages[0].active, false);
   assert.equal(catalog.subjects[0].packages[1].description, "Custom description set by an administrator.");
   assert.equal(catalog.pricingMigrationVersion, 2);
+});
+
+test("caches the public pricing catalog until it is invalidated", async (t) => {
+  const originalFindOneAndUpdate = SubjectPricing.findOneAndUpdate;
+  t.after(() => {
+    SubjectPricing.findOneAndUpdate = originalFindOneAndUpdate;
+    invalidateSubjectPricingCache();
+  });
+  invalidateSubjectPricingCache();
+
+  let calls = 0;
+  const catalog = {
+    pricingMigrationVersion: 2,
+    subjects: [{ name: "Computer Science & IT", packages: [] }],
+  };
+  SubjectPricing.findOneAndUpdate = async () => {
+    calls += 1;
+    return catalog;
+  };
+
+  assert.equal(await getSubjectPricing(), catalog);
+  assert.equal(await getSubjectPricing(), catalog);
+  assert.equal(calls, 1);
+
+  invalidateSubjectPricingCache();
+  assert.equal(await getSubjectPricing(), catalog);
+  assert.equal(calls, 2);
 });

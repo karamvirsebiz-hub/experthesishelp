@@ -82,6 +82,7 @@ pm2 startup
 
 Run the command printed by `pm2 startup` to enable restart-on-boot. Check all three with
 `pm2 status` and verify `curl http://127.0.0.1:5000/api/health` returns `{"ok":true}`.
+The PM2 process names are `hme-api`, `hme-client`, and `hme-admin`.
 
 ## 4. Configure Nginx and HTTPS
 
@@ -111,5 +112,7 @@ and webhook before announcing the deployment.
 ## Updating the deployment
 
 Pull the release, run `npm ci` in the changed app(s), rebuild changed frontend apps, then
-run `pm2 restart deploy/ecosystem.config.cjs --update-env`. Keep production `.env` files
-and generated `.next` build output out of source control.
+reload the existing `hme-*` processes with
+`pm2 startOrReload deploy/ecosystem.config.cjs --env production --update-env`. Remove any
+obsolete `scholaredge-*` processes only after confirming the `hme-*` apps are healthy.
+Keep production `.env` files and generated `.next` build output out of source control.

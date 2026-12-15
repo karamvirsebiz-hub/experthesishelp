@@ -20,7 +20,7 @@ MongoDB and `JWT_SECRET` are the only required server settings for the API. Cash
 - `POST /api/auth/logout` — revokes the refresh token and clears its cookie.
 - `GET /api/auth/me` — returns the authenticated user (Bearer access token).
 
-Use the `Authorization: Bearer <accessToken>` header for protected API requests. Refresh cookies are scoped to `/api/auth`, HttpOnly, and Secure in production. The client and admin frontends proxy API calls through their same-origin `/gateway` route so refresh cookies remain first-party even when the apps use separate domains. Set `CLIENT_URL` to the comma-separated, exact client and admin origins (client first, for Cashfree return URLs); direct cross-origin API clients must send credentialed requests.
+Use the `Authorization: Bearer <accessToken>` header for protected API requests. Refresh cookies are scoped to `/api/auth`, HttpOnly, and Secure in production. The client and admin frontends proxy API calls through their same-origin `/gateway` route so refresh cookies remain first-party even when the apps use separate domains. Read-only API requests are not subject to the mutation rate limiter; authentication endpoints retain their own stricter limit. Set `CLIENT_URL` to the comma-separated, exact client and admin origins (client first, for Cashfree return URLs); direct cross-origin API clients must send credentialed requests.
 
 If no admin account exists, open the admin dashboard and use the one-time **Create admin** form. It appears only while the database has no admin account. To assign a role to an existing account, use:
 

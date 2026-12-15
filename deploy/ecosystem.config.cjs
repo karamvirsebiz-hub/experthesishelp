@@ -10,7 +10,7 @@ const frontendEnv = {
 module.exports = {
   apps: [
     {
-      name: "scholaredge-api",
+      name: "hme-api",
       cwd: path.join(root, "server"),
       script: "src/server.js",
       env_production: {
@@ -20,7 +20,7 @@ module.exports = {
       },
     },
     {
-      name: "scholaredge-client",
+      name: "hme-client",
       cwd: path.join(root, "client"),
       script: "node_modules/next/dist/bin/next",
       args: "start --hostname 127.0.0.1 --port 3000",
@@ -30,7 +30,7 @@ module.exports = {
       },
     },
     {
-      name: "scholaredge-admin",
+      name: "hme-admin",
       cwd: path.join(root, "admin"),
       script: "node_modules/next/dist/bin/next",
       args: "start --hostname 127.0.0.1 --port 3001",
