@@ -12,6 +12,8 @@ MongoDB and `JWT_SECRET` are the only required server settings for the API. Cash
 
 - `POST /api/auth/register` — create a student account; requires name, email, and a 12+ character password.
 - `POST /api/auth/login` — returns a short-lived access token and sets a rotating, HttpOnly refresh-token cookie.
+- `GET /api/auth/admin/setup` — reports whether the one-time admin registration form should be shown.
+- `POST /api/auth/admin/register` — creates the first admin account only when no admin account exists.
 - `POST /api/auth/admin/login` — same email/password login, restricted to accounts with the admin role.
 - `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` — email a single-use password reset link, expiring after 30 minutes.
 - `POST /api/auth/refresh` — rotates the refresh cookie and returns a new access token.
@@ -20,7 +22,7 @@ MongoDB and `JWT_SECRET` are the only required server settings for the API. Cash
 
 Use the `Authorization: Bearer <accessToken>` header for protected API requests. Refresh cookies are scoped to `/api/auth`, HttpOnly, and Secure in production. The client and admin frontends proxy API calls through their same-origin `/gateway` route so refresh cookies remain first-party even when the apps use separate domains. Set `CLIENT_URL` to the comma-separated, exact client and admin origins (client first, for Cashfree return URLs); direct cross-origin API clients must send credentialed requests.
 
-Register the intended admin/expert account, then assign its role from the server terminal:
+If no admin account exists, open the admin dashboard and use the one-time **Create admin** form. It appears only while the database has no admin account. To assign a role to an existing account, use:
 
     npm run set-user-role -- admin@example.com admin
     npm run set-user-role -- expert@example.com expert

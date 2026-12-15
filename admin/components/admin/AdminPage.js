@@ -12,6 +12,8 @@ import {
   getAdminRegisteredUsers,
   updateInquiryStatus,
   replyToAdminInquiry,
+  getAdminSetupStatus,
+  registerAdminAccount,
   loginAdminAccount,
   restoreAdminSession,
   logoutAdminAccount,
@@ -174,10 +176,13 @@ function ActivityTrend({ trend }) {
 export default function AdminPage() {
   const [apiKey, setApiKey] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
+  const [adminName, setAdminName] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [forgotPassword, setForgotPassword] = useState(false);
+  const [setupAvailable, setSetupAvailable] = useState(false);
+  const [setupMode, setSetupMode] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [active, setActive] = useState("overview");
@@ -218,6 +223,18 @@ export default function AdminPage() {
         if (active && user) setLoggedIn(true);
       })
       .catch(() => clearAdminSession());
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getAdminSetupStatus()
+      .then((available) => {
+        if (active) setSetupAvailable(available);
+      })
+      .catch(() => {
+        if (active) setSetupAvailable(false);
+      });
     return () => { active = false; };
   }, []);
 
@@ -394,6 +411,26 @@ export default function AdminPage() {
     }
   }
 
+  async function registerAdmin(event) {
+    event.preventDefault();
+    setAuthBusy(true);
+    setError("");
+    setAuthMessage("");
+    try {
+      await registerAdminAccount({
+        name: adminName,
+        email: loginEmail,
+        password: loginPassword,
+      });
+      setApiKey("");
+      setLoggedIn(true);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
   async function requestAdminPasswordReset(event) {
     event.preventDefault();
     setAuthBusy(true);
@@ -500,33 +537,49 @@ export default function AdminPage() {
   }, [currencies, chartCurrency]);
 
   if (!loggedIn) {
+    const isForgotPassword = forgotPassword && !setupMode;
+    const submitHandler = setupMode ? registerAdmin : isForgotPassword ? requestAdminPasswordReset : login;
     return (
       <main className="admin-login">
-        <form className="admin-login-card" onSubmit={forgotPassword ? requestAdminPasswordReset : login}>
+        <form className="admin-login-card" onSubmit={submitHandler}>
           <Brand className="lg admin-logo" />
-          <h1>{forgotPassword ? "Reset your password" : "Admin sign in"}</h1>
-          <p>{forgotPassword ? "Enter your admin email and we will email a secure reset link." : "Sign in with your admin account email and password."}</p>
+          <h1>{setupMode ? "Create first admin" : isForgotPassword ? "Reset your password" : "Admin sign in"}</h1>
+          <p>{setupMode ? "Create the first admin account for this dashboard." : isForgotPassword ? "Enter your admin email and we will email a secure reset link." : "Sign in with your admin account email and password."}</p>
           {error && <div className="admin-error">{error}</div>}
           {authMessage && <div className="admin-success" role="status">{authMessage}</div>}
+          {setupMode && (
+            <>
+              <label className="l" htmlFor="admin-name">Full name</label>
+              <input id="admin-name" value={adminName} onChange={(event) => setAdminName(event.target.value)} minLength={2} maxLength={100} autoComplete="name" required />
+            </>
+          )}
           <label className="l" htmlFor="admin-email">Admin email</label>
           <input id="admin-email" type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} autoComplete="email" required />
-          {!forgotPassword && (
+          {!isForgotPassword && (
             <>
               <label className="l" htmlFor="admin-password">Password</label>
               <div className="password-input-wrap">
-                <input id="admin-password" type={showLoginPassword ? "text" : "password"} value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} autoComplete="current-password" required />
+                <input id="admin-password" type={showLoginPassword ? "text" : "password"} value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} minLength={setupMode ? 12 : 1} maxLength={128} autoComplete={setupMode ? "new-password" : "current-password"} required />
                 <button type="button" className="password-visibility-button" aria-label={showLoginPassword ? "Hide password" : "Show password"} onClick={() => setShowLoginPassword((visible) => !visible)}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{showLoginPassword && <path d="m3 3 18 18" />}</svg>
                 </button>
               </div>
+              {setupMode && <small className="admin-password-help">Use at least 12 characters.</small>}
             </>
           )}
           <button className="btn admin-login-button" type="submit" disabled={authBusy}>
-            {authBusy ? "Please wait..." : forgotPassword ? "Send reset link" : "Sign in"}
+            {authBusy ? "Please wait..." : setupMode ? "Create admin" : isForgotPassword ? "Send reset link" : "Sign in"}
           </button>
-          <button className="admin-auth-link" type="button" onClick={() => { setForgotPassword((value) => !value); setError(""); setAuthMessage(""); }}>
-            {forgotPassword ? "Back to sign in" : "Forgot password?"}
-          </button>
+          {setupAvailable && (
+            <button className="admin-auth-link" type="button" onClick={() => { setSetupMode((value) => !value); setForgotPassword(false); setError(""); setAuthMessage(""); }}>
+              {setupMode ? "Back to sign in" : "Create first admin"}
+            </button>
+          )}
+          {!setupMode && (
+            <button className="admin-auth-link" type="button" onClick={() => { setForgotPassword((value) => !value); setError(""); setAuthMessage(""); }}>
+              {isForgotPassword ? "Back to sign in" : "Forgot password?"}
+            </button>
+          )}
         </form>
       </main>
     );

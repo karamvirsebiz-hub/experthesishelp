@@ -19,6 +19,11 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+userSchema.index(
+  { role: 1 },
+  { unique: true, partialFilterExpression: { role: "admin" } }
+);
+
 userSchema.set("toJSON", {
   transform(doc, result) {
     delete result.passwordHash;

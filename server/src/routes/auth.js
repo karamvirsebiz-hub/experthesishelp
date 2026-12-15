@@ -36,6 +36,12 @@ const registrationSchema = z.object({
   university: z.string().trim().max(160).optional().default(""),
 }).strict();
 
+const adminRegistrationSchema = z.object({
+  name: registrationSchema.shape.name,
+  email: registrationSchema.shape.email,
+  password: registrationSchema.shape.password,
+}).strict();
+
 const loginSchema = z.object({
   email: z.string().trim().email().max(160).transform((value) => value.toLowerCase()),
   password: z.string().min(1).max(128),
@@ -111,6 +117,37 @@ router.post("/register", authLimiter, asyncHandler(async (req, res) => {
     if (error.code === 11000) return res.status(409).json({ error: "An account with this email already exists" });
     throw error;
   }
+  const accessToken = await createSession(user, res);
+  res.status(201).json({ accessToken, user: publicUser(user) });
+}));
+
+router.get("/admin/setup", asyncHandler(async (req, res) => {
+  res.json({ available: !(await User.exists({ role: "admin" })) });
+}));
+
+router.post("/admin/register", authLimiter, asyncHandler(async (req, res) => {
+  const input = adminRegistrationSchema.parse(req.body);
+  if (await User.exists({ role: "admin" })) {
+    return res.status(409).json({ error: "An admin account already exists." });
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, 12);
+  let user;
+  try {
+    user = await User.create({
+      name: input.name,
+      email: input.email,
+      passwordHash,
+      role: "admin",
+      isVerified: true,
+      lastLoginAt: new Date(),
+      loginCount: 1,
+    });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: "An account with this email already exists." });
+    throw error;
+  }
+
   const accessToken = await createSession(user, res);
   res.status(201).json({ accessToken, user: publicUser(user) });
 }));

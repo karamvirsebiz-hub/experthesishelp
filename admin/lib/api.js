@@ -19,6 +19,21 @@ export async function loginAdminAccount(payload) {
   return data.user;
 }
 
+export async function getAdminSetupStatus() {
+  const response = await fetch(API + "/api/auth/admin/setup", {
+    credentials: "include",
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed");
+  return data.available;
+}
+
+export async function registerAdminAccount(payload) {
+  const data = await authRequest("/api/auth/admin/register", payload);
+  if (typeof window !== "undefined") sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
+  return data.user;
+}
+
 export async function restoreAdminSession() {
   const data = await authRequest("/api/auth/refresh", {});
   if (data.user?.role !== "admin") {
