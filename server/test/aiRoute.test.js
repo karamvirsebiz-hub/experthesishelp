@@ -186,6 +186,48 @@ test("uses OpenAI when configured and returns its provider and token usage", asy
   assert.equal(response.body.pagePlan.sections.reduce((sum, section) => sum + section.pages, 0), 200);
 });
 
+test("creates an automated thesis project package without requesting chapter prose", async (testContext) => {
+  restoreAfter(testContext);
+  stubApprovedPaidOrder();
+  process.env.OPENAI_API_KEY = "openai-test-key";
+  AIUsage.init = async () => {};
+  AIUsage.countDocuments = async () => 0;
+  AIUsage.create = async (usage) => ({ ...usage, save: async () => {} });
+  global.fetch = async (url, options) => {
+    assert.equal(url, "https://api.openai.com/v1/responses");
+    const body = JSON.parse(options.body);
+    assert.match(body.instructions, /Do not write full thesis chapters/);
+    assert.match(body.input, /source traceability table/);
+    assert.match(body.input, /notes and data/);
+    return {
+      ok: true,
+      json: async () => ({
+        output_text: "Automated project package.",
+        usage: { input_tokens: 10, output_tokens: 12 },
+      }),
+    };
+  };
+
+  const response = await runFeature("thesis-project", {
+    topic: "Rural education access in India",
+    targetPages: 200,
+    degree: "MSc Education",
+    university: "Test University",
+    language: "English",
+    citationStyle: "APA",
+    methodology: "Mixed methods",
+    studentNotes: "The student collected survey responses from 120 participants.",
+    sources: "Kumar (2024). Rural education access. DOI: 10.1000/example",
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.feature, "thesis-project");
+  assert.equal(response.body.provider, "OpenAI");
+  assert.equal(response.body.tokensUsed, 22);
+  assert.match(response.body.output, /^Automated project package\./);
+  assert.equal(response.body.pagePlan.totalPages, 200);
+});
+
 test("falls back to Claude when OpenAI is unavailable", async (testContext) => {
   restoreAfter(testContext);
   stubApprovedPaidOrder();

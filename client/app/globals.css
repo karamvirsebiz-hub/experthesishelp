@@ -3082,6 +3082,18 @@ footer .lg {
   margin-top: 10px
 }
 
+.research-plan-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px
+}
+
+.research-plan-downloads .dashboard-error {
+  flex-basis: 100%;
+  margin: 0
+}
+
 .order-research-outline {
   margin: 12px 0;
   white-space: pre-wrap;

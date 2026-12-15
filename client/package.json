@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",
+    "docx": "^9.5.1",
     "next": "14.2.15",
+    "pdfmake": "^0.2.20",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   }

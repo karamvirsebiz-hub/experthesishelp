@@ -5,6 +5,7 @@ import { createServiceOrder, getInquiries, getOrders, getServices } from "@/lib/
 import { launchCashfreeCheckout } from "@/lib/cashfree";
 import OrderCard from "./OrderCard";
 import AIStudio from "./AIStudio";
+import ResearchPlanDownloads from "./ResearchPlanDownloads";
 
 const money = (amount) => new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -242,6 +243,7 @@ export default function StudentDashboard({ user }) {
                     </div>
                     <p className="order-research-outline">{inquiry.researchPlan.output}</p>
                     <p className="dashboard-muted">Planning guidance only, not a submission-ready thesis.</p>
+                    <ResearchPlanDownloads plan={inquiry.researchPlan} />
                   </div>
                 )}
               </article>
@@ -253,7 +255,7 @@ export default function StudentDashboard({ user }) {
         <div className="dashboard-section-heading">
           <div><p className="dashboard-eyebrow">Order delivery</p><h2>Private thesis files</h2></div>
         </div>
-        <p className="dashboard-muted">No default thesis downloads are provided. Files for your paid order appear in its order card only after admin approval.</p>
+        <p className="dashboard-muted">Your paid research outline can be downloaded from its inquiry or order card. Full thesis files are not generated automatically; approved feedback files appear in the order card after your expert uploads them.</p>
       </section>
       <AIStudio hasApprovedPaidOrder={hasApprovedPaidOrder} />
     </div>

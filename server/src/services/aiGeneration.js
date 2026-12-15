@@ -168,6 +168,44 @@ ${topic}
   return { ...result, pagePlan };
 }
 
+async function generateThesisProject(input, providers = getConfiguredAIProviders()) {
+  const pagePlan = createThesisPagePlan(input.targetPages);
+  const allocations = pagePlan.sections
+    .map((section) => `- ${section.label}: ${section.pages} pages`)
+    .join("\n");
+  const system =
+    "You are an academic project automation assistant. Produce a practical thesis project package from the student's supplied information. Do not write full thesis chapters, fabricate evidence, invent references, or present unsupported claims as facts. Use only the supplied notes and source inventory. Clearly mark every missing item as requiring student input or verification. Return a structured plan with title options, objectives, research questions, methodology, chapter work items, source matrix, evidence checklist, quality gates, and a student review checklist.";
+  const userPrompt = `Create an automated thesis project package with this configuration:
+- Degree: ${input.degree}
+- University: ${input.university}
+- Language: ${input.language}
+- Citation style: ${input.citationStyle}
+- Research method: ${input.methodology}
+- Target length: ${input.targetPages} pages
+
+Use exactly this page allocation:
+${allocations}
+
+The student has supplied these notes and data:
+<student_notes>
+${input.studentNotes}
+</student_notes>
+
+The student has supplied this source inventory:
+<source_inventory>
+${input.sources}
+</source_inventory>
+
+Research topic:
+<research_topic>
+${input.topic}
+</research_topic>
+
+For every chapter, list the exact inputs needed, the AI-assisted tasks that can be automated, the verification required, and the expected output. Do not generate submission-ready chapter prose. Add a source traceability table containing only the supplied sources and identify any source that cannot be verified from the inventory.`;
+  const result = await generateWithProvider(providers, system, userPrompt);
+  return { ...result, pagePlan };
+}
+
 async function createStoredResearchPlan(topic, targetPages) {
   if (isProhibitedWritingPrompt(topic)) {
     const error = new Error("The research topic must describe a subject, not request thesis writing");
@@ -187,6 +225,7 @@ async function createStoredResearchPlan(topic, targetPages) {
 module.exports = {
   createStoredResearchPlan,
   generateResearchOutline,
+  generateThesisProject,
   generateWithProvider,
   getConfiguredAIProviders,
 };

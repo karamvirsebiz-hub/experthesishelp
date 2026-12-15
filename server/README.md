@@ -58,6 +58,7 @@ Set `OPENAI_API_KEY` on the backend to use OpenAI (ChatGPT models); optionally s
 - `GET /api/ai/usage` reports the authenticated user's daily calls, remaining allowance, and token use.
 - `POST /api/ai/draft-feedback` accepts `{ "text": "..." }` for structure, clarity, argument, and grammar suggestions on the student's own draft.
 - `POST /api/ai/research-planner` accepts `{ "topic": "...", "targetPages": 100 }` (75-300 pages; defaults to 100) and returns an outline, topic-specific planning guidance, and exact page allocations following the six-chapter template.
+- `POST /api/ai/thesis-project` accepts topic, university details, research method, student notes, and source inventory. It returns an automated project package with chapter work items, source traceability, evidence checks, and quality gates. It does not produce full thesis chapters.
 - `POST /api/ai/citation-formatter` accepts `{ "references": "...", "style": "APA" }` (APA, MLA, IEEE, or Harvard).
 
 Requests to produce complete academic work for submission are refused. The research planner returns an outline and page plan only, not thesis chapters or fabricated evidence. AI responses include a reminder to verify facts and citations and follow the user's university AI policy. Citation formatting responses also say: "Verify every reference on Google Scholar."

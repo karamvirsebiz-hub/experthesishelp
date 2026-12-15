@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { getAIUsage, runAIFeature } from "@/lib/api";
+import ResearchPlanDownloads from "./ResearchPlanDownloads";
 
 const features = [
   { id: "draft-feedback", name: "Draft feedback", placeholder: "Paste your own draft or a section for coaching feedback..." },
   { id: "research-planner", name: "Research planner", placeholder: "Enter your research topic..." },
+  { id: "thesis-project", name: "Automated thesis project", placeholder: "Enter your research topic..." },
   { id: "citation-formatter", name: "Citation formatter", placeholder: "Paste one or more references..." },
 ];
 
@@ -13,6 +15,13 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
   const [feature, setFeature] = useState("draft-feedback");
   const [style, setStyle] = useState("APA");
   const [targetPages, setTargetPages] = useState(100);
+  const [degree, setDegree] = useState("");
+  const [university, setUniversity] = useState("");
+  const [language, setLanguage] = useState("English");
+  const [citationStyle, setCitationStyle] = useState("APA");
+  const [methodology, setMethodology] = useState("Not sure");
+  const [studentNotes, setStudentNotes] = useState("");
+  const [sources, setSources] = useState("");
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [pagePlan, setPagePlan] = useState(null);
@@ -37,8 +46,8 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (feature === "research-planner" && !hasApprovedPaidOrder) {
-      setError("The thesis planner unlocks after a paid order has been approved by an admin.");
+    if ((feature === "research-planner" || feature === "thesis-project") && !hasApprovedPaidOrder) {
+      setError("AI thesis planning unlocks after a paid order has been approved by an admin.");
       return;
     }
     setBusy(true);
@@ -50,7 +59,19 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
         ? { text: input }
         : feature === "research-planner"
           ? { topic: input, targetPages }
-          : { references: input, style };
+          : feature === "thesis-project"
+            ? {
+              topic: input,
+              targetPages,
+              degree,
+              university,
+              language,
+              citationStyle,
+              methodology,
+              studentNotes,
+              sources,
+            }
+            : { references: input, style };
       const result = await runAIFeature(feature, payload);
       setOutput(result.output);
       setPagePlan(result.pagePlan || null);
@@ -78,8 +99,8 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
           AI tool
           <select value={feature} onChange={(event) => { setFeature(event.target.value); setOutput(""); setPagePlan(null); setError(""); }}>
             {features.map((item) => (
-              <option key={item.id} value={item.id} disabled={item.id === "research-planner" && !hasApprovedPaidOrder}>
-                {item.name}{item.id === "research-planner" && !hasApprovedPaidOrder ? " (locked)" : ""}
+              <option key={item.id} value={item.id} disabled={["research-planner", "thesis-project"].includes(item.id) && !hasApprovedPaidOrder}>
+              {item.name}{["research-planner", "thesis-project"].includes(item.id) && !hasApprovedPaidOrder ? " (locked)" : ""}
               </option>
             ))}
           </select>
@@ -89,7 +110,7 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
             Thesis planning unlocks only after payment and admin approval of your order.
           </p>
         )}
-        {feature === "research-planner" && (
+        {(feature === "research-planner" || feature === "thesis-project") && (
           <label className="dashboard-field">
             Target thesis length
             <select value={targetPages} onChange={(event) => setTargetPages(Number(event.target.value))}>
@@ -98,6 +119,43 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
               <option value={300}>300 pages (Final plan)</option>
             </select>
           </label>
+        )}
+        {feature === "thesis-project" && (
+          <>
+            <label className="dashboard-field">
+              Degree / course
+              <input value={degree} onChange={(event) => setDegree(event.target.value)} minLength={2} maxLength={200} required />
+            </label>
+            <label className="dashboard-field">
+              University / institute
+              <input value={university} onChange={(event) => setUniversity(event.target.value)} minLength={2} maxLength={200} required />
+            </label>
+            <label className="dashboard-field">
+              Language
+              <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+                <option>English</option>
+                <option>Hindi</option>
+              </select>
+            </label>
+            <label className="dashboard-field">
+              Research method
+              <select value={methodology} onChange={(event) => setMethodology(event.target.value)}>
+                <option>Not sure</option>
+                <option>Qualitative</option>
+                <option>Quantitative</option>
+                <option>Mixed methods</option>
+              </select>
+            </label>
+            <label className="dashboard-field">
+              Citation style
+              <select value={citationStyle} onChange={(event) => setCitationStyle(event.target.value)}>
+                <option>APA</option>
+                <option>MLA</option>
+                <option>IEEE</option>
+                <option>Harvard</option>
+              </select>
+            </label>
+          </>
         )}
         {feature === "citation-formatter" && (
           <label className="dashboard-field">
@@ -111,9 +169,21 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
           </label>
         )}
         <label className="dashboard-field">
-          Your content
+          {feature === "thesis-project" ? "Research topic" : "Your content"}
           <textarea value={input} onChange={(event) => setInput(event.target.value)} placeholder={selectedFeature.placeholder} required minLength={feature === "draft-feedback" ? 20 : 3} maxLength={12000} />
         </label>
+        {feature === "thesis-project" && (
+          <>
+            <label className="dashboard-field">
+              Student notes and data
+              <textarea value={studentNotes} onChange={(event) => setStudentNotes(event.target.value)} placeholder="Paste your own notes, survey data, and completed work." required minLength={20} maxLength={12000} />
+            </label>
+            <label className="dashboard-field">
+              Source inventory
+              <textarea value={sources} onChange={(event) => setSources(event.target.value)} placeholder="Paste verified titles, DOI links, and source details. The system will mark missing verification." required minLength={3} maxLength={12000} />
+            </label>
+          </>
+        )}
         <button className="btn ai-studio-submit" type="submit" disabled={busy}>
           {busy ? "Generating..." : "Generate guidance"}
         </button>
@@ -137,6 +207,12 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
                 </table>
               </div>
               <p className="dashboard-muted">Planning template only; follow your university&apos;s thesis and page-count rules.</p>
+              <ResearchPlanDownloads plan={{
+                topic: input,
+                targetPages: pagePlan.totalPages,
+                output,
+                sections: pagePlan.sections,
+              }} />
             </div>
           )}
           <p>{output}</p>

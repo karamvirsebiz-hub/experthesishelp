@@ -9,6 +9,7 @@ import {
   uploadOrderDeliverables,
   uploadOrderFile,
 } from "@/lib/api";
+import ResearchPlanDownloads from "./ResearchPlanDownloads";
 
 function FileList({ files = [], orderId, label, onError }) {
   async function download(file) {
@@ -144,6 +145,7 @@ export default function OrderCard({ order, user, onRefresh }) {
           </div>
           <p className="order-research-outline">{order.researchPlan.output}</p>
           <p className="dashboard-muted">Planning guidance only, not a submission-ready thesis.</p>
+          <ResearchPlanDownloads plan={order.researchPlan} />
         </div>
       )}
       <div className="dashboard-files">
