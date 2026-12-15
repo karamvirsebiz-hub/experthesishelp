@@ -51,7 +51,7 @@ Implementation follows Cashfree's [web checkout guide](https://www.cashfree.com/
 - Experts can review assigned orders, chat with the scholar, and upload one PDF plus one Word (.docx) feedback report together. The files remain hidden from the scholar while the order is pending admin approval. Admins review both files and approve delivery before the downloads appear in the scholar's dashboard; requesting revisions returns the order to expert review.
 - Students can review their inquiries and admin replies in the dashboard. Admin replies are saved to the inquiry conversation and visible to its account owner.
 - Configure all three `CLOUDINARY_*` variables in `.env`. Order files are uploaded as private Cloudinary assets; authenticated order participants receive a five-minute signed download link. Do not change these assets to public.
-- Frontend calls the API at `NEXT_PUBLIC_API_URL`, defaulting to `http://localhost:5000` for local development. On the VPS, set it to `/gateway`; each Next.js app rewrites that path to the API bound on `127.0.0.1:5000`.
+- Frontend calls the API at `NEXT_PUBLIC_API_URL`, defaulting to `/gateway` for both local development and production. Each Next.js app rewrites that path to the API bound on `127.0.0.1:5000`.
 
 ## Responsible AI (Phase 4)
 

@@ -8,6 +8,7 @@ const { router: payments, webhook } = require("./routes/payments");
 const { notFound, errorHandler } = require("./middleware/common");
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(helmet());
 const allowedOrigins = (process.env.CLIENT_URL || "").split(",").map((origin) => origin.trim()).filter(Boolean);
 app.use(cors({

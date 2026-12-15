@@ -62,11 +62,11 @@ API_PROXY_URL=http://127.0.0.1:5000
 ```
 
 `NEXT_PUBLIC_API_URL` and `ADMIN_APP_URL` are included in the frontend build, so create
-these files before building. Then build both frontend apps:
+these files before building. Then build both frontend apps with a clean production output:
 
 ```bash
-cd /var/www/scholaredge/client && npm run build
-cd /var/www/scholaredge/admin && npm run build
+cd /var/www/scholaredge/client && rm -rf .next && npm run build
+cd /var/www/scholaredge/admin && rm -rf .next && npm run build
 ```
 
 ## 3. Start the three services
