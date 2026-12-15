@@ -105,7 +105,7 @@ sudo certbot --nginx --redirect \
 ```
 
 After DNS and HTTPS are active, set the Cashfree production webhook to
-`https://api.expertthesishelp.com/api/webhook` and whitelist the client domain in
+`https://api.expertthesishelp.com/api/cashfree/webhook` and whitelist the client domain in
 Cashfree. Confirm the client, admin login/session refresh, API health endpoint, checkout,
 and webhook before announcing the deployment.
 

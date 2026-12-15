@@ -5,6 +5,15 @@ const { calculate } = require("../utils/price");
 const { LEVELS, TURNAROUND, ADDONS, CURRENCIES } = require("../config/pricing");
 const { asyncHandler } = require("../middleware/common");
 const { authenticate } = require("../middleware/auth");
+const rateLimit = require("express-rate-limit");
+
+const inquiryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many inquiry submissions. Please try again later." },
+});
 
 const schema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -12,7 +21,7 @@ const schema = z.object({
   phone: z.string().trim().max(30).optional().default(""),
   deadline: z.string().trim().max(20).optional().default(""),
   details: z.string().trim().max(2000).optional().default(""),
-  targetPages: z.number().int().min(75).max(300).default(100),
+  targetPages: z.number().int().refine((value) => [100, 200, 300].includes(value), "Target length must be 100, 200, or 300 pages").default(100),
   service: z.string().trim().min(1).max(100),
   subject: z.string().trim().min(1).max(100),
   packageId: z.enum(["demo", "basic", "complete"]).optional(),
@@ -31,7 +40,7 @@ router.post("/quote", asyncHandler(async (req, res) => {
 }));
 
 // Save inquiry
-router.post("/", authenticate, asyncHandler(async (req, res) => {
+router.post("/", inquiryLimiter, authenticate, asyncHandler(async (req, res) => {
   const d = schema.parse({ ...req.body, name: req.user.name, email: req.user.email });
   const p = await calculate(d);
   const doc = await Inquiry.create({

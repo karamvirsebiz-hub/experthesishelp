@@ -23,6 +23,7 @@ app.use(cors({
 
 // Cashfree verifies the raw webhook body, so register this BEFORE express.json().
 app.post("/api/webhook", express.raw({ type: "application/json" }), webhook);
+app.post("/api/cashfree/webhook", express.raw({ type: "application/json" }), webhook);
 
 app.use(express.json({ limit: "50kb" }));
 app.use(cookieParser());
@@ -45,6 +46,8 @@ app.use("/api/expert/profile", require("./routes/expertProfile"));
 app.use("/api/pricing", require("./routes/pricing"));
 app.use("/api/inquiries", require("./routes/inquiries"));
 app.use("/api/payments", payments);
+app.use("/api/cashfree", payments);
+app.use("/api/guide", require("./routes/guide"));
 app.use("/api/admin/services", require("./routes/adminServices"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/ai", require("./routes/ai"));

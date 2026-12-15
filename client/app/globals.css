@@ -2742,6 +2742,125 @@ footer .lg {
   color: #b42318
 }
 
+.research-guide {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  background: #f8fafc
+}
+
+.research-guide-state p {
+  margin: 6px 0 0;
+  color: #606d80;
+  font-size: .86rem
+}
+
+.research-guide-state h4,
+.research-guide-heading h4 {
+  margin: 0;
+  color: #172033
+}
+
+.research-guide-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start
+}
+
+.research-guide-heading .dashboard-eyebrow {
+  margin: 0 0 3px
+}
+
+.research-guide-notice {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 3px solid #c8932c;
+  background: #fff8e8;
+  color: #5a4b29;
+  font-size: .82rem
+}
+
+.research-guide-chapters,
+.research-guide-topics {
+  display: grid;
+  gap: 8px
+}
+
+.research-guide-chapter,
+.research-guide-topic {
+  border: 1px solid #dfe6ef;
+  border-radius: 9px;
+  background: #fff
+}
+
+.research-guide-chapter summary,
+.research-guide-topic summary {
+  cursor: pointer;
+  padding: 11px 13px;
+  font-weight: 700
+}
+
+.research-guide-chapter>div,
+.research-guide-topic>div {
+  padding: 0 13px 13px
+}
+
+.research-guide-topic {
+  margin: 0 10px 10px
+}
+
+.research-guide-topic p {
+  color: #465268;
+  font-size: .86rem
+}
+
+.research-guide-keywords {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap
+}
+
+.research-guide-keywords span {
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: #edf2ff;
+  color: #3156a0;
+  font-size: .72rem
+}
+
+.research-guide-write {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #f7f9fc
+}
+
+.research-guide-papers strong {
+  display: block;
+  color: #344159;
+  font-size: .78rem
+}
+
+.research-guide-papers ul {
+  margin: 6px 0 0;
+  padding-left: 19px
+}
+
+.research-guide-papers li {
+  margin: 7px 0;
+  font-size: .82rem
+}
+
+.research-guide-papers a {
+  color: #3156a0
+}
+
+.research-guide-papers small {
+  display: block;
+  color: #818b9b
+}
+
 .dashboard-order-notes,
 .dashboard-order-deadline {
   margin: 12px 0 0;
@@ -3268,6 +3387,7 @@ footer .lg {
   display: flex;
   align-items: flex-end;
   gap: 16px;
+  flex-wrap: wrap;
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--bd)
@@ -3300,6 +3420,44 @@ footer .lg {
 }
 
 .package-total .btn:disabled {
+  opacity: .55;
+  cursor: not-allowed
+}
+
+.package-downloads {
+  width: 100%;
+  flex-basis: 100%;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--bg)
+}
+
+.package-downloads>p {
+  margin: 0 0 10px;
+  color: var(--mu);
+  font-size: .86rem
+}
+
+.package-downloads>div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap
+}
+
+.package-download-button {
+  padding: 9px 13px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--cd);
+  color: var(--ac);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer
+}
+
+.package-download-button:disabled {
   opacity: .55;
   cursor: not-allowed
 }

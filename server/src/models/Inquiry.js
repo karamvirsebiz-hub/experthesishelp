@@ -27,6 +27,7 @@ const inquirySchema = new mongoose.Schema(
     cashfreeOrderId: String,
     cashfreePaymentId: String,
     paidAt: Date,
+    guideOrder: { type: mongoose.Schema.Types.ObjectId, ref: "Order", default: null },
     replies: [{
       sender: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
       senderName: { type: String, required: true, trim: true, maxlength: 100 },

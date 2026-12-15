@@ -1,4 +1,5 @@
 const router = require("express").Router();
+const mongoose = require("mongoose");
 const { z } = require("zod");
 const Order = require("../models/Order");
 const Payment = require("../models/Payment");
@@ -21,7 +22,7 @@ const createOrderSchema = z.object({
   serviceId: z.string().regex(/^[a-f\d]{24}$/i),
   packageId: z.string().regex(/^[a-f\d]{24}$/i),
   researchTopic: z.string().trim().min(3).max(1000),
-  targetPages: z.number().int().min(75).max(300).default(100),
+  targetPages: z.number().int().refine((value) => [100, 200, 300].includes(value), "Target length must be 100, 200, or 300 pages").default(100),
   notes: z.string().trim().max(3000).optional().default(""),
   deadline: z.string().date().optional(),
   phone: z.string().trim().max(30).optional().default(""),
@@ -43,7 +44,11 @@ router.post("/", requireRole("student"), asyncHandler(async (req, res) => {
   const amount = Math.round(selectedPackage.price * 100);
   if (amount < 100) return res.status(400).json({ error: "Package price must be at least ₹1" });
   const phone = normalizeCashfreePhone(input.phone || req.user.phone);
+  const orderObjectId = new mongoose.Types.ObjectId();
+  const cashfreeOrderId = `se_${orderObjectId}`;
   const order = await Order.create({
+    _id: orderObjectId,
+    orderId: cashfreeOrderId,
     student: req.user._id,
     service: service._id,
     package: {
@@ -53,9 +58,12 @@ router.post("/", requireRole("student"), asyncHandler(async (req, res) => {
     },
     researchTopic: input.researchTopic,
     targetPages: input.targetPages,
+    customerEmail: req.user.email,
     notes: input.notes,
     deadline: input.deadline ? new Date(`${input.deadline}T00:00:00.000Z`) : undefined,
     integrityConsent: input.integrityConsent,
+    paymentStatus: "pending",
+    status: "pending",
   });
   const payment = await Payment.create({
     order: order._id,
@@ -67,7 +75,6 @@ router.post("/", requireRole("student"), asyncHandler(async (req, res) => {
 
   let cashfreeOrder;
   try {
-    const cashfreeOrderId = `se_${order._id}`;
     cashfreeOrder = await createCashfreeOrder({
       order_id: cashfreeOrderId,
       order_amount: amount / 100,

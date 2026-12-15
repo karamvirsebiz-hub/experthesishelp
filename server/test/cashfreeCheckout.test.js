@@ -2,6 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const cashfree = require("../src/services/cashfree");
 const Inquiry = require("../src/models/Inquiry");
+const Order = require("../src/models/Order");
+const Payment = require("../src/models/Payment");
 
 test("Computer Science and IT Demo inquiry builds a sandbox Cashfree order request", async (t) => {
   const previous = {
@@ -9,12 +11,20 @@ test("Computer Science and IT Demo inquiry builds a sandbox Cashfree order reque
     getMode: cashfree.getCashfreeMode,
     getClientUrl: cashfree.getClientUrl,
     findInquiry: Inquiry.findById,
+    createOrder: Order.create,
+    createPayment: Payment.create,
+    deletePayment: Payment.deleteOne,
+    deleteOrder: Order.deleteOne,
   };
   t.after(() => {
     cashfree.createCashfreeOrder = previous.createOrder;
     cashfree.getCashfreeMode = previous.getMode;
     cashfree.getClientUrl = previous.getClientUrl;
     Inquiry.findById = previous.findInquiry;
+    Order.create = previous.createOrder;
+    Payment.create = previous.createPayment;
+    Payment.deleteOne = previous.deletePayment;
+    Order.deleteOne = previous.deleteOrder;
   });
 
   const inquiryId = "507f1f77bcf86cd799439011";
@@ -35,6 +45,8 @@ test("Computer Science and IT Demo inquiry builds a sandbox Cashfree order reque
   };
   let orderRequest;
   let savedInquiry;
+  let createdOrder;
+  let createdPayment;
 
   Inquiry.findById = async (id) => {
     assert.equal(id, inquiryId);
@@ -46,6 +58,24 @@ test("Computer Science and IT Demo inquiry builds a sandbox Cashfree order reque
   };
   cashfree.getCashfreeMode = () => "sandbox";
   cashfree.getClientUrl = (path) => `https://scholaredge.example${path}`;
+  Order.create = async (data) => {
+    createdOrder = {
+      ...data,
+      _id: data._id,
+      async save() {},
+    };
+    return createdOrder;
+  };
+  Payment.create = async (data) => {
+    createdPayment = {
+      ...data,
+      _id: "507f1f77bcf86cd799439013",
+      async save() {},
+    };
+    return createdPayment;
+  };
+  Payment.deleteOne = async () => ({ deletedCount: 1 });
+  Order.deleteOne = async () => ({ deletedCount: 1 });
 
   const { router } = require("../src/routes/payments");
   const checkoutRoute = router.stack.find((layer) => layer.route?.path === "/checkout");
@@ -76,5 +106,11 @@ test("Computer Science and IT Demo inquiry builds a sandbox Cashfree order reque
   assert.equal(orderRequest.order_meta.return_url, `https://scholaredge.example/payment/success?order_id=${orderRequest.order_id}`);
   assert.equal(savedInquiry.cashfreeOrderId, orderRequest.order_id);
   assert.equal(savedInquiry.status, "awaiting_payment");
-  assert.deepEqual(response.body, { paymentSessionId: "sandbox-session-demo", mode: "sandbox" });
+  assert.equal(createdOrder.orderId, orderRequest.order_id);
+  assert.equal(createdPayment.cashfreeOrderId, orderRequest.order_id);
+  assert.deepEqual(response.body, {
+    paymentSessionId: "sandbox-session-demo",
+    mode: "sandbox",
+    orderId: String(createdOrder._id),
+  });
 });

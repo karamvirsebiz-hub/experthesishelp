@@ -1,5 +1,6 @@
 const router = require("express").Router();
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const { z } = require("zod");
 const Inquiry = require("../models/Inquiry");
 const Payment = require("../models/Payment");
@@ -8,6 +9,7 @@ const { asyncHandler } = require("../middleware/common");
 const { authenticate } = require("../middleware/auth");
 const { isProhibitedWritingPrompt } = require("../utils/academicIntegrity");
 const { createStoredResearchPlan } = require("../services/aiGeneration");
+const { generateResearchGuide } = require("../services/researchGuide");
 const {
   createCashfreeOrder,
   fetchCashfreeOrder,
@@ -49,6 +51,45 @@ async function generatePaidInquiryOutline(inquiry) {
   await inquiry.save();
 }
 
+async function startGuideGeneration(orderId) {
+  const order = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      paymentStatus: "paid",
+      guideStatus: { $in: ["not_started", "failed", null] },
+    },
+    { $set: { guideStatus: "generating" }, $unset: { guideError: 1 } },
+    { new: true }
+  ).select("researchTopic targetPages degree");
+  if (!order) return;
+
+  try {
+    const guide = await generateResearchGuide({
+      topic: order.researchTopic,
+      degree: order.degree || "Not specified",
+      pages: order.targetPages || 100,
+    });
+    await Order.updateOne(
+      { _id: order._id, guideStatus: "generating" },
+      { $set: { guideStatus: "ready", guide } }
+    );
+  } catch (error) {
+    console.error(`Research guide generation failed for order ${order._id}:`, error.message);
+    await Order.updateOne(
+      { _id: order._id, guideStatus: "generating" },
+      { $set: { guideStatus: "failed", guideError: error.message } }
+    );
+  }
+}
+
+async function markOrderPaid(orderId) {
+  return Order.findOneAndUpdate(
+    { _id: orderId, paymentStatus: { $ne: "paid" } },
+    { $set: { paymentStatus: "paid", status: "paid" } },
+    { new: true }
+  ).select("_id");
+}
+
 router.post("/checkout", authenticate, asyncHandler(async (req, res) => {
   const { inquiryId, phone } = z.object({
     inquiryId: z.string().length(24),
@@ -72,22 +113,59 @@ router.post("/checkout", authenticate, asyncHandler(async (req, res) => {
   }
 
   const customerPhone = normalizeCashfreePhone(phone || inquiry.phone || req.user.phone);
+  const orderObjectId = new mongoose.Types.ObjectId();
   const cashfreeOrderId = `inq_${inquiry._id}_${crypto.randomBytes(6).toString("hex")}`;
-  const cashfreeOrder = await createCashfreeOrder({
-    order_id: cashfreeOrderId,
-    order_amount: inquiry.amountMinor / 100,
-    order_currency: "INR",
-    customer_details: {
-      customer_id: `student_${req.user._id}`,
-      customer_name: req.user.name,
-      customer_email: req.user.email,
-      customer_phone: customerPhone,
+  const order = await Order.create({
+    _id: orderObjectId,
+    orderId: cashfreeOrderId,
+    student: req.user._id,
+    package: {
+      name: inquiry.packageName || inquiry.service,
+      price: inquiry.amountMinor / 100,
+      turnaround: "Research guide",
     },
-    order_meta: {
-      return_url: getClientUrl(`/payment/success?order_id=${encodeURIComponent(cashfreeOrderId)}`),
-    },
-    order_note: `${inquiry.subject} - ${inquiry.packageName || inquiry.service}`,
+    researchTopic: inquiry.details,
+    targetPages: inquiry.targetPages || 100,
+    degree: inquiry.level || "Not specified",
+    customerEmail: req.user.email,
+    paymentStatus: "pending",
+    guideStatus: "not_started",
+    integrityConsent: true,
+    status: "pending",
   });
+  const payment = await Payment.create({
+    order: order._id,
+    amount: inquiry.amountMinor,
+    currency: "INR",
+  });
+  order.payment = payment._id;
+  await order.save();
+  inquiry.guideOrder = order._id;
+
+  let cashfreeOrder;
+  try {
+    cashfreeOrder = await createCashfreeOrder({
+      order_id: cashfreeOrderId,
+      order_amount: inquiry.amountMinor / 100,
+      order_currency: "INR",
+      customer_details: {
+        customer_id: `student_${req.user._id}`,
+        customer_name: req.user.name,
+        customer_email: req.user.email,
+        customer_phone: customerPhone,
+      },
+      order_meta: {
+        return_url: getClientUrl(`/payment/success?order_id=${encodeURIComponent(cashfreeOrderId)}`),
+      },
+      order_note: `${inquiry.subject} - ${inquiry.packageName || inquiry.service}`,
+    });
+  } catch (error) {
+    await Promise.all([
+      Payment.deleteOne({ _id: payment._id }),
+      Order.deleteOne({ _id: order._id }),
+    ]);
+    throw error;
+  }
   if (!cashfreeOrder.payment_session_id || cashfreeOrder.order_id !== cashfreeOrderId) {
     const error = new Error("Cashfree did not return a valid payment session.");
     error.status = 502;
@@ -98,13 +176,16 @@ router.post("/checkout", authenticate, asyncHandler(async (req, res) => {
   inquiry.cashfreeOrderId = cashfreeOrderId;
   inquiry.status = "awaiting_payment";
   await inquiry.save();
+  payment.cashfreeOrderId = cashfreeOrderId;
+  await payment.save();
   res.json({
     paymentSessionId: cashfreeOrder.payment_session_id,
     mode: getCashfreeMode(),
+    orderId: String(order._id),
   });
 }));
 
-router.get("/status", authenticate, asyncHandler(async (req, res) => {
+async function verifyPaymentStatus(req, res) {
   const { orderId } = z.object({
     orderId: z.string().trim().min(1).max(100),
   }).parse(req.query);
@@ -138,13 +219,16 @@ router.get("/status", authenticate, asyncHandler(async (req, res) => {
       );
       payment.status = "paid";
     }
+    await markOrderPaid(payment.order?._id || payment.order);
     await generateAndDeliverPaidOrderOutline(payment.order?._id || payment.order);
-    const deliveredOrder = await Order.findById(payment.order?._id || payment.order).select("status researchPlan");
+    const deliveredOrder = await Order.findById(payment.order?._id || payment.order).select("status researchPlan guideStatus");
+    void startGuideGeneration(payment.order?._id || payment.order);
     return res.json({
       status: "paid",
       kind: "order",
       orderId: String(payment.order._id),
       delivered: deliveredOrder?.status === "delivered" && Boolean(deliveredOrder.researchPlan),
+      guideStatus: deliveredOrder?.guideStatus || "not_started",
       message: deliveredOrder?.status === "delivered" && deliveredOrder.researchPlan
         ? "Payment confirmed. Your research outline has been delivered."
         : "Payment confirmed. Your research outline is being generated.",
@@ -181,7 +265,9 @@ router.get("/status", authenticate, asyncHandler(async (req, res) => {
       ? "Payment confirmed. Your research outline has been delivered."
       : "Payment confirmed. Your research outline is being generated.",
   });
-}));
+}
+
+router.post(["/status", "/verify"], authenticate, asyncHandler(verifyPaymentStatus));
 
 async function confirmSuccessfulPayment(event) {
   const orderId = event.data?.order?.order_id;
@@ -221,6 +307,8 @@ async function confirmSuccessfulPayment(event) {
       { _id: payment._id, status: { $in: ["pending", "failed"] } },
       { $set: { status: "paid", cashfreePaymentId: String(paymentData.cf_payment_id), paidAt: new Date() } }
     );
+    await markOrderPaid(payment.order);
+    void startGuideGeneration(payment.order);
     try {
       await generateAndDeliverPaidOrderOutline(payment.order);
     } catch (error) {
@@ -244,6 +332,10 @@ async function confirmSuccessfulPayment(event) {
     { _id: inquiry._id, cashfreeOrderId: orderId },
     { $set: { status: "paid", cashfreePaymentId: String(paymentData.cf_payment_id), paidAt: new Date() } }
   );
+  if (inquiry.guideOrder) {
+    await markOrderPaid(inquiry.guideOrder);
+    void startGuideGeneration(inquiry.guideOrder);
+  }
   try {
     await generatePaidInquiryOutline(inquiry);
   } catch (error) {
@@ -259,7 +351,16 @@ async function markFailedPayment(event) {
     { cashfreeOrderId: orderId, status: "pending" },
     { $set: { status: "failed" } }
   );
-  if (paymentResult.matchedCount) return;
+  if (paymentResult.matchedCount) {
+    const payment = await Payment.findOne({ cashfreeOrderId: orderId }).select("order");
+    if (payment?.order) {
+      await Order.updateOne(
+        { _id: payment.order, paymentStatus: { $ne: "paid" } },
+        { $set: { paymentStatus: "failed", status: "failed" } }
+      );
+    }
+    return;
+  }
   await Inquiry.updateOne(
     { cashfreeOrderId: orderId, status: "awaiting_payment" },
     { $set: { status: "new" } }
@@ -297,3 +398,4 @@ exports.webhook = asyncHandler(async (req, res) => {
 });
 
 exports.router = router;
+exports.verifyPaymentStatus = asyncHandler(verifyPaymentStatus);

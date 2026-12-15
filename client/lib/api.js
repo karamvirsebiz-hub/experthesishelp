@@ -99,7 +99,7 @@ export const startCheckout = (inquiryId, phone) =>
   authenticatedRequest("/api/payments/checkout", { method: "POST", body: JSON.stringify({ inquiryId, phone }) });
 
 export const getPaymentStatus = (orderId) =>
-  authenticatedRequest(`/api/payments/status?orderId=${encodeURIComponent(orderId)}`);
+  authenticatedRequest(`/api/cashfree/verify?orderId=${encodeURIComponent(orderId)}`);
 
 export async function requestPasswordReset(email) {
   return post("/api/auth/forgot-password", { email });
@@ -159,6 +159,9 @@ export const getInquiries = () =>
 
 export const getOrder = (orderId) =>
   authenticatedRequest(`/api/orders/${encodeURIComponent(orderId)}`);
+
+export const getGuide = (orderId) =>
+  authenticatedRequest(`/api/guide/${encodeURIComponent(orderId)}`);
 
 export function uploadOrderFile(orderId, file, deliverable = false) {
   const body = new FormData();

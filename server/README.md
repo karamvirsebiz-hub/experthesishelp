@@ -33,12 +33,25 @@ The admin dashboard signs in with an admin account email and password. Password 
 
 1. Create a Cashfree PG account and copy the sandbox **App ID** and **Secret Key** into `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY` in `server/.env`.
 2. Set `CASHFREE_ENV=sandbox` and `CLIENT_URL` to the frontend origin, such as `http://localhost:3000`.
-3. Configure a public webhook endpoint in the Cashfree Merchant Dashboard: `https://YOUR-API/api/webhook`. Subscribe to payment success, payment failed, and user-dropped events. Cashfree signs webhook requests; the backend verifies the raw request body with `CASHFREE_SECRET_KEY` before updating payment status.
-4. For local testing, expose the backend with a tunnel such as ngrok and configure its HTTPS URL plus `/api/webhook` in the Cashfree sandbox dashboard. Use Cashfree's current sandbox test data for the payment method you test.
+3. Configure a public webhook endpoint in the Cashfree Merchant Dashboard: `https://YOUR-API/api/cashfree/webhook`. The legacy `/api/webhook` endpoint remains supported. Subscribe to payment success, payment failed, and user-dropped events. Cashfree signs webhook requests; the backend verifies the raw request body with `CASHFREE_SECRET_KEY` before updating payment status.
+4. For local testing, run `npm run dev` in `server`, then expose port 5000 with `ngrok http 5000`. Configure `https://YOUR-NGROK-ID.ngrok-free.app/api/cashfree/webhook` in the Cashfree sandbox dashboard and use Cashfree's current sandbox test data. The return page calls `POST /api/cashfree/verify` to confirm the payment server-side.
 5. Add a valid 10-digit phone number in the checkout form. Cashfree requires customer phone details when creating an order.
 6. In the admin dashboard's Services page, set INR prices and publish a service. Start checkout from the student dashboard.
 
 For production, set `CASHFREE_ENV=production`, use production API credentials, and whitelist the frontend domain in Cashfree. Never expose `CASHFREE_SECRET_KEY` in the browser or commit it to source control. Cashfree checkout accepts INR only in this integration.
+
+## Research guide generation
+
+Set `GEMINI_API_KEY` in `server/.env`. The guide worker uses `GEMINI_GUIDE_MODEL=gemini-3.5-flash` by default and falls back to `ANTHROPIC_API_KEY` with `ANTHROPIC_GUIDE_MODEL=claude-sonnet-5-5`. Both keys are server-only; no provider key is exposed to either frontend.
+
+After a verified Cashfree success webhook, the order is atomically marked paid and guide generation starts in the background. The generation:
+
+- returns coaching-oriented topic guidance only, never thesis chapters or submit-ready writing;
+- produces 60-80 word topic briefs, 2-3 search keywords, and a one-sentence `write_yourself` instruction;
+- retrieves up to three real paper records per topic from Semantic Scholar;
+- retries malformed Claude JSON once and stores `guideStatus=failed` if both attempts fail.
+
+The student dashboard polls `GET /api/guide/:orderId` every 10 seconds while generation is in progress. The route requires authentication and verifies order ownership.
 
 Implementation follows Cashfree's [web checkout guide](https://www.cashfree.com/docs/payments/online/web/redirect), [create-order API](https://www.cashfree.com/docs/api-reference/payments/latest/orders/create-order), and [webhook signature verification](https://www.cashfree.com/docs/payments/online/webhooks/signature-verification).
 
@@ -87,7 +100,9 @@ The AI Studio currently supports OpenAI and Anthropic generation APIs. Elicit, C
 | POST | /api/inquiries | Save an inquiry for the authenticated account |
 | GET | /api/inquiries | List the authenticated user's inquiries and admin replies |
 | POST | /api/payments/checkout | Authenticated inquiry owner: `{inquiryId, phone}` -> Cashfree payment session |
-| POST | /api/webhook | Verify Cashfree webhook and confirm paid inquiry or service order |
+| POST | /api/cashfree/webhook | Verify Cashfree webhook and confirm paid inquiry or service order |
+| POST | /api/cashfree/verify | Re-check a Cashfree order server-side for the payment return page |
+| GET | /api/guide/:orderId | Authenticated owner reads guide status and the completed guide |
 | GET | /api/admin/inquiries?status=&q=&page= | List (header `x-api-key`) |
 | GET | /api/admin/stats | Counts + revenue |
 | GET | /api/admin/orders | List paid and pending service orders |
@@ -108,4 +123,4 @@ The AI Studio currently supports OpenAI and Anthropic generation APIs. Elicit, C
 
 Demo, Basic, and Final package prices are stored in MongoDB and managed from the admin Pricing page. Computer Science thesis templates target 75-100 pages (Demo), 150-200 (Basic), and 250-300 (Final); bundled samples are 80, 175, and 275 pages. They include repository-grounded diagrams and clearly marked blank empirical-chart/evidence areas, not fabricated study results. Package prices use USD as the admin catalog's base and are displayed and charged in INR. Packages stay unavailable until enabled by an admin. Legacy calculator rates remain in `src/config/pricing.js`.
 
-Both inquiry checkout and service orders use Cashfree Checkout. Cashfree's signed webhook at `/api/webhook` confirms all payments.
+Both inquiry checkout and service orders use Cashfree Checkout. Cashfree's signed webhook at `/api/cashfree/webhook` confirms all payments.

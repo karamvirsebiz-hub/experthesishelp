@@ -62,7 +62,7 @@ export default function Success() {
         </h1>
         <p className="sub">{message}</p>
         {status === "paid" && (
-          <p className="sub">Payment received. Your research outline is generating now and should appear in your dashboard within 10-30 minutes. No manual admin approval is required.</p>
+          <p className="sub">Payment received. Your research guide is generating now and will appear in your dashboard automatically. No manual admin approval is required.</p>
         )}
         <a href="/dashboard"><button className="btn">Go to dashboard</button></a>
       </div>

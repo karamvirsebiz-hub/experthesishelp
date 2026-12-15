@@ -185,7 +185,7 @@ export default function StudentDashboard({ user }) {
             <button className="btn dashboard-checkout" type="submit" disabled={busy || !selectedPackage}>
               {busy ? "Processing..." : selectedPackage ? `Continue to payment · ${money(selectedPackage.price)}` : "Choose a package"}
             </button>
-            <p className="dashboard-muted">After payment and admin approval, your research outline will appear in the order card. We do not write full theses for submission.</p>
+            <p className="dashboard-muted">After payment, your research guide appears automatically in the order card. It tells you what to research and write; we do not write full theses for submission.</p>
           </form>
         ) : (
           <div className="dashboard-empty">No purchasable packages are available yet. Please check back soon.</div>
