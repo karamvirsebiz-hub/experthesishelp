@@ -1,12 +1,17 @@
 const { createThesisPagePlan } = require("../utils/thesisPagePlan");
 const { isProhibitedWritingPrompt } = require("../utils/academicIntegrity");
+const { GoogleGenAI } = require("@google/genai");
 
 function getConfiguredAIProviders() {
   const providers = [];
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
   const openAIKey = (process.env.OPENAI_API_KEY || "").trim();
   const anthropicKey = (process.env.ANTHROPIC_API_KEY || "").trim();
   const placeholder = /^(?:replace-me|replace_me|your-api-key)$/i;
 
+  if (geminiKey && !placeholder.test(geminiKey)) {
+    providers.push({ name: "Google Gemini", call: (system, prompt) => callGemini(system, prompt, geminiKey) });
+  }
   if (openAIKey && !placeholder.test(openAIKey)) {
     providers.push({ name: "OpenAI", call: (system, prompt) => callOpenAI(system, prompt, openAIKey) });
   }
@@ -15,11 +20,45 @@ function getConfiguredAIProviders() {
   }
 
   if (providers.length === 0) {
-    const error = new Error("No AI provider is configured. Set OPENAI_API_KEY or ANTHROPIC_API_KEY.");
+    const error = new Error("No AI provider is configured. Set GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY.");
     error.status = 503;
     throw error;
   }
   return providers;
+}
+
+async function callGemini(system, userPrompt, apiKey) {
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const model = (process.env.GEMINI_MODEL || process.env.GEMINI_GUIDE_MODEL || "gemini-2.5-flash").trim();
+    const response = await ai.models.generateContent({
+      model,
+      contents: userPrompt,
+      config: {
+        systemInstruction: system,
+        temperature: 0.2,
+        maxOutputTokens: 1500,
+      },
+    });
+    const output = (typeof response.text === "string"
+      ? response.text
+      : typeof response.text === "function"
+        ? response.text()
+        : "").trim();
+    if (!output) throw new Error("Gemini returned an empty response");
+    const usage = response.usageMetadata || {};
+    const inputTokens = Number(usage.promptTokenCount || 0);
+    const outputTokens = Number(usage.candidatesTokenCount || 0);
+    return {
+      output,
+      tokensUsed: (Number.isFinite(inputTokens) ? inputTokens : 0) +
+        (Number.isFinite(outputTokens) ? outputTokens : 0),
+    };
+  } catch (cause) {
+    const error = new Error(cause.message || "Could not connect to Gemini");
+    error.status = cause.status || 502;
+    throw error;
+  }
 }
 
 async function callOpenAI(system, userPrompt, apiKey) {

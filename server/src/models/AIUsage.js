@@ -5,7 +5,7 @@ const aiUsageSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     feature: {
       type: String,
-      enum: ["draft-feedback", "research-planner", "citation-formatter"],
+      enum: ["draft-feedback", "research-planner", "thesis-project", "citation-formatter"],
       required: true,
     },
     tokensUsed: { type: Number, required: true, min: 0, default: 0 },

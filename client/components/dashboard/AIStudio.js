@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getAIUsage, runAIFeature } from "@/lib/api";
+import { createThesisProject, getAIUsage, runAIFeature } from "@/lib/api";
 import ResearchPlanDownloads from "./ResearchPlanDownloads";
 
 const features = [
@@ -15,6 +15,10 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
   const [feature, setFeature] = useState("draft-feedback");
   const [style, setStyle] = useState("APA");
   const [targetPages, setTargetPages] = useState(100);
+  const [title, setTitle] = useState("");
+  const [subject, setSubject] = useState("");
+  const [academicField, setAcademicField] = useState("");
+  const [country, setCountry] = useState("");
   const [degree, setDegree] = useState("");
   const [university, setUniversity] = useState("");
   const [language, setLanguage] = useState("English");
@@ -22,6 +26,9 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
   const [methodology, setMethodology] = useState("Not sure");
   const [studentNotes, setStudentNotes] = useState("");
   const [sources, setSources] = useState("");
+  const [objectives, setObjectives] = useState("");
+  const [questions, setQuestions] = useState("");
+  const [hypothesis, setHypothesis] = useState("");
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [pagePlan, setPagePlan] = useState(null);
@@ -55,6 +62,32 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
     setOutput("");
     setPagePlan(null);
     try {
+      if (feature === "thesis-project") {
+        const result = await createThesisProject({
+          title: title || input,
+          topic: input,
+          subject,
+          degree,
+          academicField,
+          university,
+          country,
+          language,
+          targetPages,
+          citationStyle,
+          researchType: methodology,
+          objectives: objectives.split("\n").map((item) => item.trim()).filter(Boolean),
+          questions: questions.split("\n").map((item) => item.trim()).filter(Boolean),
+          hypothesis,
+          instructions: `${studentNotes}\n\nSource inventory:\n${sources}`,
+        });
+        setOutput("Your complete thesis generation job was queued. Chapter content, progress, and final DOCX/PDF downloads will appear under Your thesis projects.");
+        setProvider("Google Gemini");
+        setPagePlan({
+          totalPages: targetPages,
+          sections: [],
+        });
+        return;
+      }
       const payload = feature === "draft-feedback"
         ? { text: input }
         : feature === "research-planner"
@@ -114,6 +147,8 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
           <label className="dashboard-field">
             Target thesis length
             <select value={targetPages} onChange={(event) => setTargetPages(Number(event.target.value))}>
+              <option value={30}>30 pages</option>
+              <option value={50}>50 pages</option>
               <option value={100}>100 pages (Demo plan)</option>
               <option value={200}>200 pages (Basic plan)</option>
               <option value={300}>300 pages (Final plan)</option>
@@ -122,6 +157,22 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
         )}
         {feature === "thesis-project" && (
           <>
+            <label className="dashboard-field">
+              Proposed thesis title
+              <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={300} placeholder="Optional; the research topic can be used as a working title." />
+            </label>
+            <label className="dashboard-field">
+              Subject / department
+              <input value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} />
+            </label>
+            <label className="dashboard-field">
+              Academic field
+              <input value={academicField} onChange={(event) => setAcademicField(event.target.value)} maxLength={200} />
+            </label>
+            <label className="dashboard-field">
+              Country
+              <input value={country} onChange={(event) => setCountry(event.target.value)} maxLength={100} />
+            </label>
             <label className="dashboard-field">
               Degree / course
               <input value={degree} onChange={(event) => setDegree(event.target.value)} minLength={2} maxLength={200} required />
@@ -179,6 +230,18 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
               <textarea value={studentNotes} onChange={(event) => setStudentNotes(event.target.value)} placeholder="Paste your own notes, survey data, and completed work." required minLength={20} maxLength={12000} />
             </label>
             <label className="dashboard-field">
+              Research objectives
+              <textarea value={objectives} onChange={(event) => setObjectives(event.target.value)} placeholder="Enter one objective per line." maxLength={12000} />
+            </label>
+            <label className="dashboard-field">
+              Research questions
+              <textarea value={questions} onChange={(event) => setQuestions(event.target.value)} placeholder="Enter one research question per line." maxLength={12000} />
+            </label>
+            <label className="dashboard-field">
+              Hypothesis, if applicable
+              <textarea value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} maxLength={3000} />
+            </label>
+            <label className="dashboard-field">
               Source inventory
               <textarea value={sources} onChange={(event) => setSources(event.target.value)} placeholder="Paste verified titles, DOI links, and source details. The system will mark missing verification." required minLength={3} maxLength={12000} />
             </label>
@@ -219,7 +282,7 @@ export default function AIStudio({ hasApprovedPaidOrder }) {
         </article>
       )}
       <p className="dashboard-muted ai-studio-policy">
-        ScholarEdge AI provides guidance and suggestions only. Requests may be sent to OpenAI or Anthropic, depending on availability; do not include sensitive information. It does not write a thesis, chapter, or assignment for submission.
+        ScholarEdge AI provides guidance and suggestions only. Gemini is the primary provider, with OpenAI or Anthropic fallback where configured; do not include sensitive information. It does not write a thesis, chapter, or assignment for submission.
       </p>
     </section>
   );

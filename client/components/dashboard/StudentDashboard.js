@@ -6,6 +6,7 @@ import { launchCashfreeCheckout } from "@/lib/cashfree";
 import OrderCard from "./OrderCard";
 import AIStudio from "./AIStudio";
 import ResearchPlanDownloads from "./ResearchPlanDownloads";
+import ThesisProjects from "./ThesisProjects";
 
 const money = (amount) => new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -160,6 +161,8 @@ export default function StudentDashboard({ user }) {
               <label className="dashboard-field">
                 Target outline length
                 <select value={targetPages} onChange={(event) => setTargetPages(Number(event.target.value))}>
+                  <option value={30}>30 pages</option>
+                  <option value={50}>50 pages</option>
                   <option value={100}>100 pages</option>
                   <option value={200}>200 pages</option>
                   <option value={300}>300 pages</option>
@@ -203,6 +206,7 @@ export default function StudentDashboard({ user }) {
           </div>
         ) : <div className="dashboard-empty">Your bookings and order updates will appear here.</div>}
       </section>
+      <ThesisProjects />
       <section className="dashboard-section">
         <div className="dashboard-section-heading">
           <div><p className="dashboard-eyebrow">Support</p><h2>Your inquiries and replies</h2></div>

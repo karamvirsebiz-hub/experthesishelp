@@ -1,4 +1,5 @@
 const Anthropic = require("@anthropic-ai/sdk");
+const { GoogleGenAI } = require("@google/genai");
 const { z } = require("zod");
 
 const guideSchema = z.object({
@@ -56,8 +57,7 @@ async function generateWithGemini(topic, degree, pages) {
     throw error;
   }
 
-  const model = (process.env.GEMINI_GUIDE_MODEL || "gemini-3.5-flash").trim();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const model = (process.env.GEMINI_MODEL || process.env.GEMINI_GUIDE_MODEL || "gemini-2.5-flash").trim();
   const prompt =
     `Create a research guide for this student project.\n` +
     `Degree: ${degree}\nTarget length: ${pages} pages\nTopic: ${topic}\n\n` +
@@ -66,34 +66,22 @@ async function generateWithGemini(topic, degree, pages) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "x-goog-api-key": apiKey,
-          "Content-Type": "application/json",
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          temperature: 0.2,
+          maxOutputTokens: 8000,
+          responseMimeType: "application/json",
         },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 8000,
-            responseMimeType: "application/json",
-          },
-        }),
-        signal: AbortSignal.timeout(60000),
       });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        const detail = data?.error?.message || `Gemini returned ${response.status}`;
-        const error = new Error(detail);
-        error.status = response.status;
-        throw error;
-      }
-      const text = data?.candidates?.[0]?.content?.parts
-        ?.filter((part) => typeof part?.text === "string")
-        .map((part) => part.text)
-        .join("\n");
+      const text = typeof response.text === "string"
+        ? response.text
+        : typeof response.text === "function"
+          ? response.text()
+          : "";
       if (!text) throw new Error("Gemini returned an empty guide response.");
       return parseGuide(text);
     } catch (error) {

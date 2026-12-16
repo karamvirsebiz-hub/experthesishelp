@@ -42,7 +42,7 @@ For production, set `CASHFREE_ENV=production`, use production API credentials, a
 
 ## Research guide generation
 
-Set `GEMINI_API_KEY` in `server/.env`. The guide worker uses `GEMINI_GUIDE_MODEL=gemini-3.5-flash` by default and falls back to `ANTHROPIC_API_KEY` with `ANTHROPIC_GUIDE_MODEL=claude-sonnet-5-5`. Both keys are server-only; no provider key is exposed to either frontend.
+Set `GEMINI_API_KEY` in `server/.env`. The guide and thesis engines use `GEMINI_MODEL=gemini-2.5-flash` by default and support `GEMINI_MAX_RETRIES`; Anthropic remains a fallback for the research guide. Both keys are server-only; no provider key is exposed to the frontend.
 
 After a verified Cashfree success webhook, the order is atomically marked paid and guide generation starts in the background. The generation:
 

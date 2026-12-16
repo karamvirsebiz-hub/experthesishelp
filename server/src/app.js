@@ -51,6 +51,7 @@ app.use("/api/guide", require("./routes/guide"));
 app.use("/api/admin/services", require("./routes/adminServices"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/ai", require("./routes/ai"));
+app.use("/api/thesis-projects", require("./routes/thesisProjects"));
 
 app.use(notFound);
 app.use(errorHandler);

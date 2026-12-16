@@ -39,9 +39,13 @@ function restoreAfter(testContext) {
   const originalApiKey = process.env.ANTHROPIC_API_KEY;
   const originalOpenAIKey = process.env.OPENAI_API_KEY;
   const originalOpenAIModel = process.env.OPENAI_MODEL;
+  const originalGeminiKey = process.env.GEMINI_API_KEY;
+  const originalGeminiModel = process.env.GEMINI_MODEL;
   const originalDailyLimit = process.env.AI_DAILY_LIMIT;
   delete process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_MODEL;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_MODEL;
   testContext.after(() => {
     methods.forEach((method) => { AIUsage[method] = originals[method]; });
     Order.find = originalOrderFind;
@@ -52,6 +56,10 @@ function restoreAfter(testContext) {
     else process.env.OPENAI_API_KEY = originalOpenAIKey;
     if (originalOpenAIModel === undefined) delete process.env.OPENAI_MODEL;
     else process.env.OPENAI_MODEL = originalOpenAIModel;
+    if (originalGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalGeminiKey;
+    if (originalGeminiModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = originalGeminiModel;
     if (originalDailyLimit === undefined) delete process.env.AI_DAILY_LIMIT;
     else process.env.AI_DAILY_LIMIT = originalDailyLimit;
   });
@@ -87,7 +95,7 @@ test("rejects missing AI providers before reserving daily usage", async (testCon
 
   await assert.rejects(
     runFeature("research-planner", { topic: "Rural education access in India" }),
-    (error) => error.status === 503 && /OPENAI_API_KEY or ANTHROPIC_API_KEY/.test(error.message)
+    (error) => error.status === 503 && /GEMINI_API_KEY/.test(error.message) && /OPENAI_API_KEY/.test(error.message) && /ANTHROPIC_API_KEY/.test(error.message)
   );
 });
 

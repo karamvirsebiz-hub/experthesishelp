@@ -203,6 +203,40 @@ export const runAIFeature = (feature, payload) =>
     body: JSON.stringify(payload),
   });
 
+export const createThesisProject = (payload) =>
+  authenticatedRequest("/api/thesis-projects", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const getThesisProjects = () =>
+  authenticatedRequest("/api/thesis-projects");
+
+export const getThesisProject = (projectId) =>
+  authenticatedRequest(`/api/thesis-projects/${encodeURIComponent(projectId)}`);
+
+export const uploadThesisDataset = (projectId, file) => {
+  const body = new FormData();
+  body.append("dataset", file);
+  return authenticatedRequest(`/api/thesis-projects/${encodeURIComponent(projectId)}/dataset`, {
+    method: "POST",
+    body,
+  });
+};
+
+export const regenerateThesisChapter = (projectId, chapterKey) =>
+  authenticatedRequest(`/api/thesis-projects/${encodeURIComponent(projectId)}/regenerate/${encodeURIComponent(chapterKey)}`, {
+    method: "POST",
+  });
+
+export const cancelThesisProject = (projectId) =>
+  authenticatedRequest(`/api/thesis-projects/${encodeURIComponent(projectId)}/cancel`, {
+    method: "POST",
+  });
+
+export const getThesisDownload = (projectId, format) =>
+  authenticatedRequest(`/api/thesis-projects/${encodeURIComponent(projectId)}/download/${encodeURIComponent(format)}`);
+
 export const getExpertProfile = () => authenticatedRequest("/api/expert/profile");
 
 export const getExpertEarnings = () => authenticatedRequest("/api/expert/profile/earnings");

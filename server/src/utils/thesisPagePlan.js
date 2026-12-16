@@ -11,8 +11,8 @@ const SECTIONS = [
 ];
 
 function createThesisPagePlan(totalPages) {
-  if (!Number.isInteger(totalPages) || totalPages < 75 || totalPages > 300) {
-    throw new RangeError("Thesis plan length must be an integer from 75 to 300 pages.");
+  if (!Number.isInteger(totalPages) || totalPages < 30 || totalPages > 300) {
+    throw new RangeError("Thesis plan length must be an integer from 30 to 300 pages.");
   }
 
   const allocations = SECTIONS.map((section, index) => {

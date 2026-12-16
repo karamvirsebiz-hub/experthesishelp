@@ -109,7 +109,7 @@ export default function Inquiry({ quote }) {
         <div><label className="l" htmlFor="inquiry-deadline">Deadline date</label><input id="inquiry-deadline" type="date" value={f.d} onChange={set("d")} /></div>
         <div className="fu"><label className="l" htmlFor="inquiry-quote">Your quote summary</label><textarea id="inquiry-quote" rows={4} readOnly value={quote.summary} /></div>
         <div className="fu"><label className="l" htmlFor="inquiry-details">Research topic</label><textarea id="inquiry-details" rows={3} value={f.m} onChange={set("m")} maxLength={2000} placeholder="Enter your research subject or question." /></div>
-        <div><label className="l" htmlFor="inquiry-pages">Target outline length</label><select id="inquiry-pages" value={targetPages} onChange={(event) => setTargetPages(Number(event.target.value))}><option value={100}>100 pages</option><option value={200}>200 pages</option><option value={300}>300 pages</option></select></div>
+        <div><label className="l" htmlFor="inquiry-pages">Target outline length</label><select id="inquiry-pages" value={targetPages} onChange={(event) => setTargetPages(Number(event.target.value))}><option value={30}>30 pages</option><option value={50}>50 pages</option><option value={100}>100 pages</option><option value={200}>200 pages</option><option value={300}>300 pages</option></select></div>
           <div className="fu">
             <button className="btn" type="button" disabled={busy || !authReady || !quote.data} onClick={() => submit(true)}>Pay securely now</button>{" "}
             <button className="btn o" type="button" disabled={busy || !authReady || !quote.data} onClick={() => submit(false)}>Send inquiry only</button>

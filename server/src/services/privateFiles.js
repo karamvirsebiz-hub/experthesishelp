@@ -49,9 +49,33 @@ function getPrivateDownloadUrl(file) {
   });
 }
 
+async function uploadPrivateBuffer(buffer, name, mimeType, folder) {
+  const client = getCloudinary();
+  const extension = name.includes(".") ? name.split(".").pop().toLowerCase() : "bin";
+  const publicId = `${crypto.randomBytes(20).toString("hex")}.${extension}`;
+  return new Promise((resolve, reject) => {
+    const stream = client.uploader.upload_stream(
+      { folder, public_id: publicId, resource_type: "raw", type: "private", overwrite: false },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve({
+          publicId: result.public_id,
+          resourceType: result.resource_type,
+          format: result.format || extension,
+          name,
+          mimeType,
+          size: buffer.length,
+          uploadedAt: new Date(),
+        });
+      }
+    );
+    stream.end(buffer);
+  });
+}
+
 async function removePrivateFile(file) {
   const client = getCloudinary();
   await client.uploader.destroy(file.publicId, { resource_type: "raw", type: "private" });
 }
 
-module.exports = { uploadPrivateFile, getPrivateDownloadUrl, removePrivateFile };
+module.exports = { uploadPrivateFile, uploadPrivateBuffer, getPrivateDownloadUrl, removePrivateFile };

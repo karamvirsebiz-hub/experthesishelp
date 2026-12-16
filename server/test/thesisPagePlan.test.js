@@ -27,6 +27,7 @@ test("scales the same chapter proportions to 200 and 300 pages", () => {
 });
 
 test("rounds custom page lengths without losing or adding pages", () => {
+  assert.equal(createThesisPagePlan(30).sections.reduce((sum, section) => sum + section.pages, 0), 30);
   const plan = createThesisPagePlan(175);
 
   assert.equal(plan.sections.reduce((sum, section) => sum + section.pages, 0), 175);
@@ -34,7 +35,7 @@ test("rounds custom page lengths without losing or adding pages", () => {
 });
 
 test("rejects page lengths outside the supported thesis package range", () => {
-  assert.throws(() => createThesisPagePlan(74), RangeError);
+  assert.throws(() => createThesisPagePlan(29), RangeError);
   assert.throws(() => createThesisPagePlan(301), RangeError);
   assert.throws(() => createThesisPagePlan(100.5), RangeError);
 });

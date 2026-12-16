@@ -18,12 +18,12 @@ const draftFeedbackSchema = z.object({
 
 const researchPlannerSchema = z.object({
   topic: z.string().trim().min(3).max(1000),
-  targetPages: z.number().int().min(75).max(300).default(100),
+  targetPages: z.number().int().min(30).max(300).default(100),
 }).strict();
 
 const thesisProjectSchema = z.object({
   topic: z.string().trim().min(3).max(1000),
-  targetPages: z.number().int().min(75).max(300).default(100),
+  targetPages: z.number().int().min(30).max(300).default(100),
   degree: z.string().trim().min(2).max(200),
   university: z.string().trim().min(2).max(200),
   language: z.enum(["English", "Hindi"]),

@@ -22,7 +22,7 @@ const createOrderSchema = z.object({
   serviceId: z.string().regex(/^[a-f\d]{24}$/i),
   packageId: z.string().regex(/^[a-f\d]{24}$/i),
   researchTopic: z.string().trim().min(3).max(1000),
-  targetPages: z.number().int().refine((value) => [100, 200, 300].includes(value), "Target length must be 100, 200, or 300 pages").default(100),
+  targetPages: z.number().int().min(30).max(300).default(100),
   notes: z.string().trim().max(3000).optional().default(""),
   deadline: z.string().date().optional(),
   phone: z.string().trim().max(30).optional().default(""),
